@@ -22,9 +22,8 @@ The project has the following file structure:
 			can_protocol.h
 			LocoCANcore.cpp
 			LocoCANcore.h
-		config.h
-		hardware.h
-		loco-can-software.ino
+			config.h
+			main.cpp
 		platformio.ini
 		README.md
 
@@ -43,7 +42,7 @@ The src directory contains all of the project's code. It is divided into two sub
 	- core
 	- module
 
-The .ino file creates the LocoCANcore, which is located here. The core class creates the software runtime environment, integrates all necessary functions, and starts them.
+`src/main.cpp` defines `setup()` and `loop()` and creates the LocoCANcore instance. The core class creates the software runtime environment, integrates all necessary functions, and starts them.
 
 #### core
 
@@ -119,7 +118,7 @@ A module is defined in the config.h header file.
 
 ## PlatformIO
 
-The same tree builds in Arduino IDE and in [PlatformIO](https://platformio.org). IDs in `src/can_protocol.h` stay compatible with the [loco-can/LocoCAN](https://github.com/loco-can/LocoCAN) library so the programmer Platform UI and other host tools share one protocol.
+Build the firmware with [PlatformIO](https://platformio.org). IDs in `src/can_protocol.h` stay compatible with the [loco-can/LocoCAN](https://github.com/loco-can/LocoCAN) library so the programmer Platform UI and other host tools share one protocol.
 
 ```bash
 npm run firmware                  # pack Next.js UI into LittleFS data/ (needs ../programmer)
@@ -145,7 +144,7 @@ pio run -e protocol_host          # PC check of LocoCAN IDs (no hardware)
 | `servo_v21` | ATmega328P Nano | Servo V2.1 |
 | `protocol_host` | host gcc | `can_protocol.h` only |
 
-PlatformIO sets `MODULE` and the version via build flags. Arduino IDE still uses the uncommented lines in `hardware.h`.
+PlatformIO sets `MODULE` and the version via build flags.
 
 The firmware image is named from those flags: `.pio/build/<env>/<module>_v<major>_<minor>_<patch>.bin` on ESP32 and `.hex` on AVR. `programmer_v3` writes `programmer_v3_0_0.bin`; `controller_v21` writes `controller_v2_1_0.hex`. A later patch such as 2.1.12 is `controller_v2_1_12.hex` and still builds the 2.1 hardware.
 

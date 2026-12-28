@@ -12,7 +12,7 @@ The CAN protocol definitions can be extended to add new functionality. Board des
 ## Software design
 Each module code basically is designed using the same base structure.
 
-	module-name.ino    // main part with can initialisation
+	src/main.cpp    // main part with can initialisation
 	
 	config.h           // module configuration
 	module_board.h     // hardware configuration
@@ -22,7 +22,7 @@ Each module code basically is designed using the same base structure.
 
 	README.md          // module description+
 
-The module-name.ino file initializes the can comunication and the module code. The module.cpp contains the main methods for the module.
+The shared `src/main.cpp` starts the core, which initializes CAN communication and the selected module. The module.cpp contains the main methods for the module.
 
 
 

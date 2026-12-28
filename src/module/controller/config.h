@@ -107,7 +107,7 @@ SETUP
 
 
 /* ******************************************
- * The module version is set in the hardware.h file
+ * The module version is set in the platformio.ini file
  */
 
 // #pragma message "module controller config.h"
@@ -309,7 +309,7 @@ SETUP
 	// CAN LED
 
 #elif defined(CONTROLLER_MODULE_VERSION)
-	#error "Set CONTROLLER_MODULE_VERSION in hardware.h (V_1_0_0, V_2_0_0, V_2_1_0, or V_3_0_0)"
+	#error "Set CONTROLLER_MODULE_VERSION in platformio.ini (V_1_0_0, V_2_0_0, V_2_1_0, or V_3_0_0)"
 
 #endif
 

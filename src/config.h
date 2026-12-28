@@ -29,18 +29,7 @@
 #define BUTTON_LONG_PUSH_TIME 1000
 
 
-/*
-	In the config.h all supported modules are listed with the module include
-	file and the available versions. To select a module for compilation the MODULE
-	and MODULE_VERSION must be set at the end of this file.
-
-	Take care, that the correct platform is selected in the Arduino IDE. The platform
-	to be used is set in the module definitions depending on the version. For simple
-	selection use this platforms:
-	 
-		ATMEGA based boards V2.x
-		ESP32 based boards V3.x
- */
+/* PlatformIO environments set MODULE and the module version. */
 
 
 /* ========================================================================
@@ -180,7 +169,27 @@ Versions:
 // select module and version
 //
 /* ===================================================================== */
-#include "../hardware.h"
+#ifndef MODULE
+	#error "Select a PlatformIO firmware environment"
+#endif
+
+#if defined(SWITCH_MODULE_VERSION)
+	#include "module/switch/config.h"
+#elif defined(VEHICLE_MODULE_VERSION)
+	#include "module/vehicle/config.h"
+#elif defined(CONTROLLER_MODULE_VERSION)
+	#include "module/controller/config.h"
+#elif defined(SERVO_MODULE_VERSION)
+	#include "module/servo/config.h"
+#elif defined(SENSOR_MODULE_VERSION)
+	#include "module/sensor/config.h"
+#elif defined(PROGRAMMER_MODULE_VERSION)
+	#include "module/programmer/config.h"
+#elif defined(WIFI_MODULE_VERSION)
+	#include "module/wifi/config.h"
+#else
+	#error "Set the module version in platformio.ini"
+#endif
 
 /* ====================================================================== */
 

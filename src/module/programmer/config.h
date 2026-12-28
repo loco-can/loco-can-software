@@ -6,8 +6,7 @@
  * @lizence: GG0
  *
  * ESP32 programmer with colour OLED, rotary encoder and WiFi webservice.
- * Copy this directory to loco-can-software/src/module/programmer/
- * then select PROGRAMMER_MODULE in hardware.h.
+ * Build with the programmer_v2 environment.
  */
 
 #pragma once
@@ -74,7 +73,7 @@
 	#define PROGRAMMER_IO15 13
 	
 #elif defined(PROGRAMMER_MODULE_VERSION)
-	#error "Set PROGRAMMER_MODULE_VERSION in hardware.h (V_2_0_0)"
+	#error "Set PROGRAMMER_MODULE_VERSION in platformio.ini (V_2_0_0)"
 #endif
 
 #if defined(PROGRAMMER_MODULE_VERSION)

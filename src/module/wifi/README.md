@@ -38,15 +38,3 @@ Flash the same `wifi_v2` firmware on both ESP32 boards.
 pio run -e wifi_v2
 pio run -e wifi_v2 -t upload
 ```
-
-## Arduino IDE
-
-In `hardware.h` select:
-
-```c
-#define MODULE WIFI_MODULE
-#define WIFI_MODULE_VERSION V_2_0_0
-```
-
-Board: ESP32-WROOM-32. The core includes the module when `MODULE_WIFI_H` is
-defined.

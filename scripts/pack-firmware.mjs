@@ -5,7 +5,6 @@
  * The Next.js UI lives in a sibling repo (programmer). This script runs
  * `npm run firmware` there and copies the gzipped export into:
  *   - src/module/programmer/data   (PlatformIO data_dir)
- *   - data                         (Arduino IDE, next to the .ino)
  */
 
 import { spawnSync } from "node:child_process";
@@ -23,7 +22,6 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pioData = path.join(root, "src/module/programmer/data");
-const arduinoData = path.join(root, "data");
 
 async function isDir(file) {
   try {
@@ -151,7 +149,6 @@ async function main() {
   }
 
   await copyPacked(packed, pioData);
-  await copyPacked(packed, arduinoData);
   await writeFile(
     path.join(pioData, "README.md"),
     [
@@ -161,7 +158,6 @@ async function main() {
       "That command builds the sibling Next.js UI and gzip-copies it here.",
       "",
       "PlatformIO uploads this folder (`pio run -e programmer_v2 -t uploadfs`).",
-      "Arduino IDE uses `data/` next to `loco-can-software.ino` (also filled).",
       "",
       "The access point serves these files at http://192.168.4.1/.",
       "",
@@ -169,7 +165,6 @@ async function main() {
   );
 
   console.log(`\nCopied LittleFS image → ${path.relative(root, pioData)}`);
-  console.log(`Copied LittleFS image → ${path.relative(root, arduinoData)}`);
 }
 
 main().catch((error) => {

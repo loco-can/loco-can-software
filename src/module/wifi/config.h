@@ -70,7 +70,7 @@
 	#define WIFI_RECENT_MAX 24
 
 #elif defined(WIFI_MODULE_VERSION)
-	#error "Set WIFI_MODULE_VERSION in hardware.h (V_2_0_0 or V_3_0_0)"
+	#error "Set WIFI_MODULE_VERSION in platformio.ini (V_2_0_0 or V_3_0_0)"
 #endif
 
 #if defined(WIFI_MODULE_VERSION)

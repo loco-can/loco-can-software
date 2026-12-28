@@ -1,11 +1,10 @@
 /*
- * PlatformIO entry point. Arduino IDE compiles loco-can-software.ino
- * instead; that sketch is excluded from the PlatformIO source filter
- * so setup()/loop() exist only once per toolchain.
+ * Loco-CAN
+ * @author: Thomas H Winkler
+ * @copyright: 2018-2025
  */
 
-#ifdef PIOENV
-
+#include <Arduino.h>
 #include "config.h"
 #include "LocoCANcore.h"
 
@@ -34,5 +33,3 @@ void setup() {
 void loop() {
 	core.update();
 }
-
-#endif

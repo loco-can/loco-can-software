@@ -22,7 +22,7 @@
 
 
 /* ******************************************
- * The module version is set in the hardware.h file.
+ * The module version is set in the platformio.ini file.
  * Skip the pin map when another module is selected so those
  * boards keep their own CAN_STATUS_LED and filter sizes.
  */

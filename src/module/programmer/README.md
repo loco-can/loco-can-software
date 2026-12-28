@@ -18,30 +18,9 @@ In the setup mode all parameters of the connected modules can be set. The module
 
 A list shows the connected modules. When selecting a module, the available parameters are shown in the way of the analysis mode, can be modified and written back.
 
-## Drop-in for loco-can-software
+## PlatformIO
 
-Copy this folder to `src/module/programmer/` of [loco-can-software](https://github.com/loco-can/loco-can-software).
-
-In `src/config.h`:
-
-```c
-#define PROGRAMMER_MODULE "src/module/programmer/config.h"
-```
-
-In `hardware.h` select the programmer instead of the controller:
-
-```c
-#define MODULE PROGRAMMER_MODULE
-#define PROGRAMMER_MODULE_VERSION V_2_0_0
-```
-
-In `src/LocoCANcore.h` add:
-
-```c
-#ifdef MODULE_PROGRAMMER_H
-    MODULE_PROGRAMMER _module;
-#endif
-```
+Build with `pio run -e programmer_v2`.
 
 Board: ESP32-WROOM-32 (`esp32dev`), Arduino core. Pins are in `config.h` (CAN 4/17, SSD1351 VSPI, KY-040 encoder). V3.0 keeps the ESP32-S3 pin map.
 
@@ -67,10 +46,7 @@ The Next.js UI is not in this firmware tree. Clone it next to this repository as
 npm run firmware
 ```
 
-That builds the UI, gzip-packs it, and copies the LittleFS image to `src/module/programmer/data/` (PlatformIO) and `data/` next to `loco-can-software.ino` (Arduino IDE). Then upload the filesystem:
-
-- Arduino IDE: **Tools → ESP32 Sketch Data Upload** (LittleFS)
-- PlatformIO: `pio run -e programmer_v2 -t uploadfs`
+That builds the UI, gzip-packs it, and copies the LittleFS image to `src/module/programmer/data/`. Upload the filesystem with `pio run -e programmer_v2 -t uploadfs`
 
 Reboot the programmer, join **LOCO-CAN-PRG** / `lococanprg`, and open http://192.168.4.1. If LittleFS is empty the access point still starts and shows a short setup page.
 
