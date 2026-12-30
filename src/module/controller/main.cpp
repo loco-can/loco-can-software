@@ -84,14 +84,14 @@ void MODULE_CONTROLLER::_load_params(void) {
 
 	const bool dual = CONTROLLER_HAS_DUAL_BRAKE;
 
-	uint8_t version = (uint8_t)LOCO_VERSION_CODE(CONTROLLER_MODULE_VERSION);
+	uint8_t version = (uint8_t)LOCO_VERSION_CODE(CONTROLLER_HARDWARE_VERSION);
 	uint8_t magic = EEPROM.read(0);
 	uint8_t schema = EEPROM.read(1);
 	uint8_t stored_version = EEPROM.read(2);
 
 	if (magic != CONTROLLER_PARAM_MAGIC || stored_version != version
 		|| (schema != CONTROLLER_PARAM_SCHEMA && schema != CONTROLLER_PARAM_SCHEMA_V1)) {
-		controller_params_defaults(_params, PLATFORM_ANALOG_RESOLUTION, dual, CONTROLLER_MODULE_VERSION);
+		controller_params_defaults(_params, PLATFORM_ANALOG_RESOLUTION, dual, CONTROLLER_HARDWARE_VERSION);
 		_save_params();
 		return;
 	}
@@ -339,7 +339,8 @@ void MODULE_CONTROLLER::_handle_setup(CAN_MESSAGE message) {
 		_params,
 		message,
 		(uint16_t)can.uuid(),
-		CONTROLLER_MODULE_VERSION,
+		CONTROLLER_HARDWARE_VERSION,
+		CONTROLLER_SOFTWARE_VERSION,
 		MODULE_TYPE
 	);
 

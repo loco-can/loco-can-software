@@ -28,13 +28,13 @@ static void vehicle_settings_copy_name(VEHICLE_SETTINGS &settings, const char *n
 }
 
 
-void vehicle_settings_defaults(VEHICLE_SETTINGS &settings, uint32_t module_version) {
+void vehicle_settings_defaults(VEHICLE_SETTINGS &settings, uint32_t hardware_version) {
 
 	for (uint8_t i = 0; i < VEHICLE_PARAM_BYTES; i++) {
 		settings.bytes[i] = 0;
 	}
 
-	settings.bytes[VEHICLE_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(module_version);
+	settings.bytes[VEHICLE_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(hardware_version);
 	settings.bytes[VEHICLE_PARAM_PLUGIN] = VEHICLE_PLUGIN_DIRECT;
 	settings.bytes[VEHICLE_PARAM_BATTERY_COUNT] = 1;
 	settings.bytes[VEHICLE_PARAM_PWM_MODE] = VEHICLE_PWM_DRIVE_BRAKE;
@@ -141,7 +141,7 @@ static bool vehicle_settings_uuid_match(const CAN_MESSAGE &message, uint16_t sel
 }
 
 
-static void vehicle_settings_info(VEHICLE_SETTINGS_RESULT &result, const VEHICLE_SETTINGS &settings, uint32_t module_version, uint8_t module_type) {
+static void vehicle_settings_info(VEHICLE_SETTINGS_RESULT &result, const VEHICLE_SETTINGS &settings, uint32_t software_version, uint8_t module_type) {
 
 	uint8_t nlen = 0;
 	while (nlen < VEHICLE_SETTINGS_NAME_LEN && settings.name[nlen] != 0) {
@@ -157,14 +157,15 @@ static void vehicle_settings_info(VEHICLE_SETTINGS_RESULT &result, const VEHICLE
 	CAN_MESSAGE &info = result.reply[0];
 	vehicle_settings_clear(info);
 	info.id = CAN_ID_REPLY;
-	info.size = 7;
+	info.size = 8;
 	info.data[0] = (uint8_t)(VEHICLE_PARAM_BYTES - 1);
 	info.data[1] = (uint8_t)(total << 4);
 	info.data[2] = 0;
-	info.data[3] = (uint8_t)LOCO_VERSION_MAJOR(module_version);
-	info.data[4] = (uint8_t)LOCO_VERSION_MINOR(module_version);
-	info.data[5] = (uint8_t)LOCO_VERSION_PATCH(module_version);
+	info.data[3] = (uint8_t)LOCO_VERSION_MAJOR(software_version);
+	info.data[4] = (uint8_t)LOCO_VERSION_MINOR(software_version);
+	info.data[5] = (uint8_t)LOCO_VERSION_PATCH(software_version);
 	info.data[6] = module_type;
+	info.data[7] = settings.bytes[VEHICLE_PARAM_VERSION];
 
 	for (uint8_t p = 0; p < name_packets; p++) {
 		CAN_MESSAGE &name = result.reply[1 + p];
@@ -240,7 +241,8 @@ VEHICLE_SETTINGS_RESULT vehicle_settings_on_can(
 	VEHICLE_SETTINGS &settings,
 	const CAN_MESSAGE &message,
 	uint16_t self_uuid,
-	uint32_t module_version,
+	uint32_t hardware_version,
+	uint32_t software_version,
 	uint8_t module_type
 ) {
 
@@ -254,7 +256,7 @@ VEHICLE_SETTINGS_RESULT vehicle_settings_on_can(
 	if (message.id == CAN_ID_REQUEST) {
 		bool global = (message.size == 0) || (message.size >= 1 && message.data[0] == 0xFF);
 		if (global) {
-			vehicle_settings_info(result, settings, module_version, module_type);
+			vehicle_settings_info(result, settings, software_version, module_type);
 			return result;
 		}
 
@@ -263,7 +265,7 @@ VEHICLE_SETTINGS_RESULT vehicle_settings_on_can(
 		}
 
 		if (message.size == 2) {
-			vehicle_settings_info(result, settings, module_version, module_type);
+			vehicle_settings_info(result, settings, software_version, module_type);
 			return result;
 		}
 
@@ -328,7 +330,7 @@ VEHICLE_SETTINGS_RESULT vehicle_settings_on_can(
 	}
 
 	for (uint8_t i = 0; i < length; i++) {
-		if ((uint8_t)(index + i) == VEHICLE_PARAM_VERSION && message.data[2 + i] != (uint8_t)LOCO_VERSION_CODE(module_version)) {
+		if ((uint8_t)(index + i) == VEHICLE_PARAM_VERSION && message.data[2 + i] != (uint8_t)LOCO_VERSION_CODE(hardware_version)) {
 			return result;
 		}
 	}
@@ -341,7 +343,7 @@ VEHICLE_SETTINGS_RESULT vehicle_settings_on_can(
 		settings.bytes[at] = vehicle_settings_accept(at, message.data[2 + i], settings.bytes[at]);
 	}
 
-	settings.bytes[VEHICLE_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(module_version);
+	settings.bytes[VEHICLE_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(hardware_version);
 	result.changed = true;
 	return result;
 }

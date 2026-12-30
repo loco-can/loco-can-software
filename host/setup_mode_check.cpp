@@ -3,6 +3,7 @@
  */
 
 #include "can_protocol.h"
+#include "module/programmer/versions.h"
 #include "core/setup/setup_mode.h"
 
 #include <stdio.h>
@@ -90,13 +91,41 @@ int setup_mode_check(void) {
 	);
 
 	CAN_MESSAGE ack;
-	loco_setup_make_ack(ack, 0x1234, CAN_SETUP_MODE_ENTER, TYPE_SWITCH, LOCO_VERSION(2, 1, 0), CAN_SETUP_MODE_OK);
+	loco_setup_make_ack(ack, 0x1234, CAN_SETUP_MODE_ENTER, TYPE_SWITCH, LOCO_VERSION(3, 4, 2), LOCO_VERSION(2, 1, 0), CAN_SETUP_MODE_OK);
 	expect_u8("ack id high", (uint8_t)(ack.id >> 8), 0x07);
 	expect_u8("ack id low", (uint8_t)ack.id, 0xF8);
 	expect_u8("ack op", ack.data[0], CAN_SETUP_MODE_ENTER);
 	expect_u8("ack type", ack.data[1], TYPE_SWITCH);
 	expect_u8("ack status", ack.data[2], CAN_SETUP_MODE_OK);
-	expect_u8("ack major", ack.data[3], 2);
+	expect_u8("ack major", ack.data[3], 3);
+	expect_u8("hardware major", ack.data[6], 2);
+	expect_u8("hardware minor", ack.data[7], 1);
+
+	ModuleVersions versions = {};
+	expect_true("programmer ACK", decode_module_versions(ack, versions));
+	expect_u8("ACK board", versions.hardware_major, 2);
+	expect_u8("ACK firmware", versions.software_major, 3);
+
+	CAN_MESSAGE hb = {CAN_ID_MODULE_HEARTBEAT, 1, {TYPE_SWITCH, 3, 4, 2, 2, 1}, 6};
+	expect_true("programmer heartbeat", decode_module_versions(hb, versions));
+	expect_u8("heartbeat board", versions.hardware_minor, 1);
+	expect_u8("heartbeat firmware", versions.software_minor, 4);
+	hb.size = 4;
+	expect_true("legacy heartbeat", decode_module_versions(hb, versions));
+	expect_u8("legacy board", versions.hardware_minor, 4);
+	hb.size = 5;
+	expect_true("truncated heartbeat", !decode_module_versions(hb, versions));
+
+	CAN_MESSAGE info = {CAN_ID_REPLY, 1, {8, 0x20, 0, 3, 4, 2, TYPE_SWITCH, 21}, 8};
+	expect_true("programmer info", decode_module_versions(info, versions));
+	expect_u8("info type", versions.type, TYPE_SWITCH);
+	expect_u8("info board", versions.hardware_major, 2);
+	expect_u8("info firmware", versions.software_major, 3);
+	info.size = 7;
+	expect_true("legacy info", decode_module_versions(info, versions));
+	expect_u8("legacy info board", versions.hardware_major, 3);
+	info.data[1] = 'S';
+	expect_true("ignore name", !decode_module_versions(info, versions));
 
 	if (g_fails != 0) {
 		fprintf(stderr, "setup mode check failed (%d)\n", g_fails);

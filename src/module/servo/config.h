@@ -22,11 +22,11 @@
 
 
 /* ******************************************
- * The module version is set in the config.h file.
+ * PlatformIO selects the hardware revision.
  * Skip the pin map when another module is selected.
  */
 
-#if defined(SERVO_MODULE_VERSION) && (LOCO_VERSION_IS(SERVO_MODULE_VERSION, 2, 0) || LOCO_VERSION_IS(SERVO_MODULE_VERSION, 2, 1))
+#if defined(SERVO_HARDWARE_VERSION) && (LOCO_VERSION_IS(SERVO_HARDWARE_VERSION, 2, 0) || LOCO_VERSION_IS(SERVO_HARDWARE_VERSION, 2, 1))
 
 	// ======================================
 	// BASIC SETTINGS
@@ -62,11 +62,11 @@
 	#define V3 A3
 	#define V4 A4
 
-#elif defined(SERVO_MODULE_VERSION)
+#elif defined(SERVO_HARDWARE_VERSION)
 	#error "No valid board version selected"
 #endif
 
-#if defined(SERVO_MODULE_VERSION)
+#if defined(SERVO_HARDWARE_VERSION)
 /*
  * INCLUDE CLASS
  */

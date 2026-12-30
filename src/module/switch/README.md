@@ -125,7 +125,7 @@ pio run -e switch_v21 -t upload
 pio device monitor -e switch_v21
 ```
 
-The existing environment targets an ATmega328P with the Nano-compatible new bootloader, Arduino framework and 115200 baud upload/monitor speed. For other supported versions, select the appropriate module and `SWITCH_MODULE_VERSION` in `hardware.h` for Arduino IDE builds or define a matching PlatformIO environment.
+The existing environment targets an ATmega328P with the Nano-compatible new bootloader, Arduino framework and 115200 baud upload/monitor speed. For other supported versions, define a matching PlatformIO environment. Set `custom_hardware_version` for the board and `custom_software_version` for the firmware.
 
 See [platformio.ini](../../../platformio.ini) and the [project README](../../../README.md).
 

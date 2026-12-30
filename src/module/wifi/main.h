@@ -24,9 +24,10 @@
 #include "../../core/timeout/intellitimeout.h"
 #include "now_packet.h"
 
-#if defined(WIFI_MODULE_VERSION)
+#if defined(WIFI_HARDWARE_VERSION)
 	#define LOCO_MODULE_TYPE MODULE_TYPE
-	#define LOCO_MODULE_VERSION WIFI_MODULE_VERSION
+	#define LOCO_HARDWARE_VERSION WIFI_HARDWARE_VERSION
+	#define LOCO_SOFTWARE_VERSION WIFI_SOFTWARE_VERSION
 	#define LOCO_MODULE_NAME "wifi"
 #endif
 

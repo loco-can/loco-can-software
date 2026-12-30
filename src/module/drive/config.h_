@@ -22,10 +22,12 @@
 
 
 /* ******************************************
- * The module version is set in the config.h file
+ * PlatformIO selects the hardware revision
  */
 
-#if MODULE_VERSION == V_3_0
+#if LOCO_VERSION_IS(DRIVE_HARDWARE_VERSION, 3, 0)
+	#define LOCO_HARDWARE_VERSION DRIVE_HARDWARE_VERSION
+	#define LOCO_SOFTWARE_VERSION DRIVE_SOFTWARE_VERSION
 
 	// ======================================
 	// BASIC SETTINGS

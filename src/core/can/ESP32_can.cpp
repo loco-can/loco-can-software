@@ -44,7 +44,7 @@
 	static void twai_recover_if_needed(void);
 	static bool twai_install(long speed, int8_t tx, int8_t rx, twai_mode_t mode);
 
-#ifdef PROGRAMMER_MODULE_VERSION
+#ifdef PROGRAMMER_HARDWARE_VERSION
 	/*
 	 * ESP32-D0WD rev1 TWAI never accepts the live 500 kbit stream
 	 * (rec sticks at 128, buserr ~15 k/s) even with GPIO matrix confirmed
@@ -1138,7 +1138,7 @@
 		s_rx_pin = (int8_t)can_rx;
 		s_tx_pin = (int8_t)can_tx;
 
-#ifdef PROGRAMMER_MODULE_VERSION
+#ifdef PROGRAMMER_HARDWARE_VERSION
 		/*
 		 * D0WD rev1 TWAI cannot lock the MCP2515 500 kbit stream on RX.
 		 * RMT CH2 decodes CAN_RX. TWAI NO_ACK drives CAN_TX so GPIO 17
@@ -1200,14 +1200,14 @@
 
 	uint16_t CAN_HANDLER::parsePacket(void) {
 
-#ifndef PROGRAMMER_MODULE_VERSION
+#ifndef PROGRAMMER_HARDWARE_VERSION
 		twai_recover_if_needed();
 #endif
 
 		CanFrame frame = { 0 };
 		bool got = false;
 
-#ifdef PROGRAMMER_MODULE_VERSION
+#ifdef PROGRAMMER_HARDWARE_VERSION
 		got = rmt_poll_frame(&frame);
 		#ifdef DEBUG
 			if (got) {
@@ -1281,7 +1281,7 @@
 			return false;
 		}
 
-#ifdef PROGRAMMER_MODULE_VERSION
+#ifdef PROGRAMMER_HARDWARE_VERSION
 		if (s_twai_tx_ok) {
 			return programmer_twai_tx(message);
 		}
@@ -1319,7 +1319,7 @@
 
 
 	void loco_twai_rebind_rx(void) {
-#ifdef PROGRAMMER_MODULE_VERSION
+#ifdef PROGRAMMER_HARDWARE_VERSION
 		if (s_rx_pin >= 0) {
 			(void)rmt_set_gpio(RMT_CAN_CH, RMT_MODE_RX, (gpio_num_t)s_rx_pin, false);
 		}

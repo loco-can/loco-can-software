@@ -22,11 +22,11 @@
 
 
 /* ******************************************
- * The module version is set in the config.h file.
+ * PlatformIO selects the hardware revision.
  * Skip the pin map when another module is selected.
  */
 
-#if defined(SENSOR_MODULE_VERSION) && (LOCO_VERSION_IS(SENSOR_MODULE_VERSION, 2, 0) || LOCO_VERSION_IS(SENSOR_MODULE_VERSION, 2, 1))
+#if defined(SENSOR_HARDWARE_VERSION) && (LOCO_VERSION_IS(SENSOR_HARDWARE_VERSION, 2, 0) || LOCO_VERSION_IS(SENSOR_HARDWARE_VERSION, 2, 1))
 
 	// ======================================
 	// BASIC SETTINGS
@@ -86,11 +86,11 @@
 	// #define SENSOR_BREAK_PORT A1
 	// #define SENSOR_POWER_PORT A2
 
-#elif defined(SENSOR_MODULE_VERSION)
+#elif defined(SENSOR_HARDWARE_VERSION)
 	#error "No valid board version selected"
 #endif
 
-#if defined(SENSOR_MODULE_VERSION)
+#if defined(SENSOR_HARDWARE_VERSION)
 /*
  * INCLUDE CLASS
  */

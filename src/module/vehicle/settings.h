@@ -3,7 +3,7 @@
  * settings protocol (doc/SETTINGS.md): 0x7FF request, 0x780 reply,
  * 0x700-0x77F write. The byte layout matches the controller module.
  *
- *   0      version code, major*10+minor (2.1.12 is stored as 21, not writable)
+ *   0      version code, major*10+minor (hardware 2.1 is stored as 21, not writable)
  *   1      plugin type (direct PWM driver, 4QD, Curtis)
  *   2      count of battery voltages to measure
  *   3      PWM mode: drive only, or drive and brake
@@ -52,7 +52,7 @@ struct VEHICLE_SETTINGS_RESULT {
 	bool changed;
 };
 
-void vehicle_settings_defaults(VEHICLE_SETTINGS &settings, uint32_t module_version);
+void vehicle_settings_defaults(VEHICLE_SETTINGS &settings, uint32_t hardware_version);
 
 uint8_t vehicle_settings_plugin(const VEHICLE_SETTINGS &settings);
 uint8_t vehicle_settings_battery_count(const VEHICLE_SETTINGS &settings);
@@ -69,7 +69,8 @@ VEHICLE_SETTINGS_RESULT vehicle_settings_on_can(
 	VEHICLE_SETTINGS &settings,
 	const CAN_MESSAGE &message,
 	uint16_t self_uuid,
-	uint32_t module_version,
+	uint32_t hardware_version,
+	uint32_t software_version,
 	uint8_t module_type
 );
 

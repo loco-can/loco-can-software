@@ -79,10 +79,10 @@ There is a definition block for each hardware version, which may differ in terms
 	#pragma once
 
 	/* ******************************************
-	 * The module version is set in the config.h file
+	 * The environment in platformio.ini selects the board
 	 */
 
-	#ifdef MODULE_VERSION = {module_version}
+	#if LOCO_VERSION_IS(SWITCH_HARDWARE_VERSION, 2, 1)
 
 		// ======================================
 		// BASIC SETTINGS
@@ -134,8 +134,6 @@ pio run -e protocol_host          # PC check of LocoCAN IDs (no hardware)
 | --- | --- | --- |
 | `programmer_v2` | ESP32-WROOM-32 | Programmer V2.0 (default) |
 | `wifi_v2` | ESP32-WROOM-32 | WIFI V2.0 (CAN + ESP-NOW bridge) |
-| `programmer_v3` | ESP32-S3 | Programmer V3.0 |
-| `wifi_v3` | ESP32-S3 | WIFI V3.0 (CAN + ESP-NOW bridge) |
 | `controller_v3` | ESP32-S3 | Controller V3.0 |
 | `controller_v21` / `controller_v20` | ATmega328P Nano | Controller V2.x |
 | `vehicle_v21` / `vehicle_v22` | ATmega328P Nano | Vehicle module V2.x |
@@ -144,17 +142,29 @@ pio run -e protocol_host          # PC check of LocoCAN IDs (no hardware)
 | `servo_v21` | ATmega328P Nano | Servo V2.1 |
 | `protocol_host` | host gcc | `can_protocol.h` only |
 
-PlatformIO sets `MODULE` and the version via build flags.
+### Hardware and software versions
 
-The firmware image is named from those flags: `.pio/build/<env>/<module>_v<major>_<minor>_<patch>.bin` on ESP32 and `.hex` on AVR. `programmer_v3` writes `programmer_v3_0_0.bin`; `controller_v21` writes `controller_v2_1_0.hex`. A later patch such as 2.1.12 is `controller_v2_1_12.hex` and still builds the 2.1 hardware.
+Each firmware environment in [platformio.ini](platformio.ini) selects a module and two independent versions. For example, to build firmware 3.4.2 for switch board 2.1, set these options in `[env:switch_v21]`.
+
+```ini
+custom_hardware_version = 2.1
+custom_software_version = 3.4.2
+```
+
+The [build script](scripts/pio_firmware_name.py) generates `SWITCH_HARDWARE_VERSION` and `SWITCH_SOFTWARE_VERSION`. The module exposes them as `LOCO_HARDWARE_VERSION` and `LOCO_SOFTWARE_VERSION`. Board selection and EEPROM compatibility depend on hardware. A firmware change alone preserves settings. Change the EEPROM schema when the stored layout becomes incompatible.
+
+Hardware uses `major.minor` with a single-digit minor and a board code `major * 10 + minor` that fits one byte. Software uses three independent decimal bytes. The example produces `.pio/build/switch_v21/switch_hw2_1_v3_4_2.hex`. ESP32 builds use `.bin`.
+
+Send `?` over serial at 115200 baud to read the identity. The `ver=` field reports firmware and `hw=` reports hardware. See [CAN version fields](doc/SETTINGS.md) and [LocoFlash](tools/loco-flash/README.md).
+
 
 ## Update a module
 
 [`tools/loco-flash`](tools/loco-flash/README.md) downloads a `.hex` from GitHub Releases and writes it through an FTDI adapter. The Optiboot programmer is built in, so the workshop PC does not need avrdude or PlatformIO. `./tools/loco-flash/package.sh` builds a standalone program for Windows, Linux, and macOS. With no arguments it opens a small window in the browser.
 
 ```bash
-go run ./tools/loco-flash
-go run ./tools/loco-flash ports
-go run ./tools/loco-flash ls
-go run ./tools/loco-flash write -module controller -hardware 2.1 -port /dev/ttyUSB0
+go -C tools/loco-flash run .
+go -C tools/loco-flash run . ports
+go -C tools/loco-flash run . ls
+go -C tools/loco-flash run . write -module controller -hardware 2.1 -port /dev/ttyUSB0
 ```

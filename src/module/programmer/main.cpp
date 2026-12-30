@@ -115,7 +115,7 @@ body{font-family:sans-serif;background:#16110c;color:#f3ead8;margin:1.25rem;max-
 .tx{color:#c4a36a}
 </style>
 <p>LOCO-CAN-PRG · <span id="st">connecting…</span></p>
-<p>LittleFS UI is not installed. Frames are collected for 1 s and grouped by UUID.</p>
+<p><a href="/versions">Module versions</a> · LittleFS UI is not installed. Frames are collected for 1 s and grouped by UUID.</p>
 <div id="log"></div>
 <script>
 let after=0,lastPaint=0;
@@ -166,7 +166,7 @@ async function tick(){
     if(!view.length && live.size){lastPaint=now;snapshot(now);}
     else if(now-lastPaint>=1000){lastPaint=now;snapshot(now);}
     document.getElementById('st').textContent=
-      'uuid '+hex(s.uuid)+' · '+view.length+' UUID';
+      'uuid '+hex(s.uuid)+' HW '+s.hardware+' FW '+s.software+' · '+view.length+' UUID';
   }catch(e){
     document.getElementById('st').textContent='api error';
   }
@@ -417,53 +417,18 @@ void MODULE_PROGRAMMER::_ingest(CAN_MESSAGE message) {
 		}
 	}
 
-	if (message.id == CAN_ID_SETUP_MODE && message.size >= 3) {
-		for (uint8_t i = 0; i < 16; i++) {
-			bool known = _nodes[i].used && _nodes[i].uuid == message.uuid;
-			if (!known && _nodes[i].used) {
-				continue;
-			}
-			if (!known) {
-				_nodes[i].used = true;
-				_nodes[i].uuid = message.uuid;
-				_nodes[i].name[0] = 0;
-				_nodes[i].max_settings = 0;
-			}
-			_nodes[i].type = message.data[1];
-			_nodes[i].version_maj = message.size > 3 ? message.data[3] : 0;
-			_nodes[i].version_min = message.size > 4 ? message.data[4] : 0;
-			_nodes[i].version_patch = message.size > 5 ? message.data[5] : 0;
-			break;
+	ModuleVersions versions;
+	if (!decode_module_versions(message, versions)) return;
+	for (auto &node : _nodes) {
+		if (node.used && node.uuid != message.uuid) continue;
+		if (!node.used) {
+			node = {};
+			node.used = true;
+			node.uuid = message.uuid;
 		}
-	}
-
-	/* learn module presence from heartbeat and info replies */
-	if (message.id == CAN_ID_MODULE_HEARTBEAT || message.id == CAN_ID_REPLY) {
-		for (uint8_t i = 0; i < 16; i++) {
-			bool known = _nodes[i].used && _nodes[i].uuid == message.uuid;
-			if (!known && _nodes[i].used) {
-				continue;
-			}
-			if (!known) {
-				_nodes[i].used = true;
-				_nodes[i].uuid = message.uuid;
-				_nodes[i].name[0] = 0;
-				_nodes[i].type = 0;
-				_nodes[i].version_maj = 0;
-				_nodes[i].version_min = 0;
-				_nodes[i].version_patch = 0;
-			}
-			if (message.id == CAN_ID_MODULE_HEARTBEAT) {
-				_nodes[i].type = message.size > 0 ? message.data[0] : 0;
-				_nodes[i].version_maj = message.size > 1 ? message.data[1] : 0;
-				_nodes[i].version_min = message.size > 2 ? message.data[2] : 0;
-				_nodes[i].version_patch = message.size > 3 ? message.data[3] : 0;
-			} else if (!known) {
-				_nodes[i].type = message.size > 0 ? message.data[0] : 0;
-				_nodes[i].version_maj = message.size > 1 ? message.data[1] : 0;
-			}
-			break;
-		}
+		node.versions = versions;
+		if (message.id == CAN_ID_REPLY) node.max_settings = message.data[0];
+		break;
 	}
 }
 
@@ -643,12 +608,20 @@ void MODULE_PROGRAMMER::_draw_oled(void) {
 				strncpy(left, _nodes[i].name, 10);
 				left[10] = 0;
 			} else {
-				strncpy(left, programmer_type_name(_nodes[i].type), sizeof(left) - 1);
+				strncpy(left, programmer_type_name(_nodes[i].versions.type), sizeof(left) - 1);
 				left[sizeof(left) - 1] = 0;
 			}
 			right[0] = '0';
 			right[1] = 'x';
 			programmer_hex4(right + 2, _nodes[i].uuid);
+			if (index == _cursor) {
+				const auto &v = _nodes[i].versions;
+				programmer_oled.fillRect(0, 0, PROGRAMMER_OLED_WIDTH, 16, PROGRAMMER_OLED_BLACK);
+				programmer_oled.setCursor(0, 4);
+				programmer_oled.setTextColor(PROGRAMMER_OLED_ACCENT);
+				programmer_oled.printf("H%u.%u F%u.%u.%u", v.hardware_major, v.hardware_minor,
+					v.software_major, v.software_minor, v.software_patch);
+			}
 			programmer_oled_line(drawn, index == _cursor, left, right);
 			index++;
 			drawn++;
@@ -724,6 +697,40 @@ void MODULE_PROGRAMMER::_start_ap(void) {
 	_fs_ok = LittleFS.begin(false);
 	_fs_ui = _fs_ok && programmer_fs_scan();
 
+	_http.on("/versions", HTTP_GET, [this]() {
+		_http.send_P(200, "text/html", R"HTML(
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loco-CAN module versions</title>
+<style>
+body{font:1rem system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#f3ead8;background:#16110c}
+a,th{color:#e8bc78}table{width:100%;border-collapse:collapse;text-align:left}
+td,th{padding:.6rem .25rem;border-bottom:1px solid #554531}td{font-variant-numeric:tabular-nums}
+</style>
+<a href="/">Loco-CAN Programmer</a><h1>Module versions</h1>
+<table><thead><tr><th>Type</th><th>UUID</th><th>Hardware</th><th>Firmware</th></tr></thead>
+<tbody id="modules"></tbody></table><p id="state">Loading…</p>
+<script>
+const hex=n=>'0x'+n.toString(16).padStart(4,'0').toUpperCase();
+async function refresh(){
+  const state=document.getElementById('state');
+  try {
+    const status=await fetch('/api/status').then(r=>r.json());
+    const rows=document.getElementById('modules');
+    rows.replaceChildren();
+    for(const m of [status,...status.modules]){
+      const row=rows.insertRow();
+      for(const field of [m.typeName||'Programmer',hex(m.uuid),m.hardware,m.software]){
+        row.insertCell().textContent=field;
+      }
+    }
+    state.textContent='Modules detected since startup, including the Programmer.';
+  } catch { state.textContent='Cannot read module status.'; }
+  setTimeout(refresh,2000);
+}
+refresh();
+</script></html>)HTML");
+	});
 	_http.on("/api/status", HTTP_GET, []() {
 		if (programmer_web) programmer_web->_http_status();
 	});
@@ -801,7 +808,26 @@ void MODULE_PROGRAMMER::_http_status(void) {
 	body += _controller_present() ? "true" : "false";
 	body += ",\"frames\":";
 	body += String(_web_seq);
-	body += "}";
+	char versions[128];
+	snprintf(versions, sizeof(versions), R"(,"hardware":"%u.%u","software":"%u.%u.%u","modules":[)",
+		(unsigned)LOCO_VERSION_MAJOR(LOCO_HARDWARE_VERSION),
+		(unsigned)LOCO_VERSION_MINOR(LOCO_HARDWARE_VERSION),
+		(unsigned)LOCO_VERSION_MAJOR(LOCO_SOFTWARE_VERSION),
+		(unsigned)LOCO_VERSION_MINOR(LOCO_SOFTWARE_VERSION),
+		(unsigned)LOCO_VERSION_PATCH(LOCO_SOFTWARE_VERSION));
+	body += versions;
+	bool first = true;
+	for (const auto &node : _nodes) {
+		if (!node.used) continue;
+		const auto &v = node.versions;
+		snprintf(versions, sizeof(versions),
+			R"(%s{"uuid":%u,"type":%u,"typeName":"%s","hardware":"%u.%u","software":"%u.%u.%u"})",
+			first ? "" : ",", node.uuid, v.type, programmer_type_name(v.type), v.hardware_major, v.hardware_minor,
+			v.software_major, v.software_minor, v.software_patch);
+		body += versions;
+		first = false;
+	}
+	body += "]}";
 	_http.sendHeader("Cache-Control", "no-store");
 	_http.send(200, "application/json", body);
 }

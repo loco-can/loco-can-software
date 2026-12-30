@@ -50,9 +50,7 @@
 // vehicle status values
 #define CAN_ID_VEHICLE_STATUS 0x500
 
-// Module version is major.minor.patch, for example 2.1.12.
-// LOCO_VERSION(2, 1, 12) packs that into one integer. Hardware
-// configuration follows major.minor, so 2.1.0 and 2.1.12 share a board.
+// Hardware and firmware use separate packed values. Hardware patch is zero.
 // The settings byte keeps the older major*10+minor code (2.1 -> 21).
 #define LOCO_VERSION(major, minor, patch) \
 	((((major) * 1UL) << 16) | (((minor) * 1UL) << 8) | ((patch) * 1UL))
@@ -101,9 +99,10 @@
 // message heartbeat
 // Every module sends this every MODULE_HEARTBEAT_TIMEOUT ms.
 //   data[0]  module type (*_TYPE_ID)
-//   data[1]  major
-//   data[2]  minor
-//   data[3]  patch (2.1.12 -> 2, 1, 12)
+//   data[1]  firmware major
+//   data[2]  firmware minor
+//   data[3]  firmware patch
+//   data[4..5] hardware major, minor
 #define CAN_ID_MODULE_HEARTBEAT 0x510
 
 #define MODULE_HEARTBEAT_TIMEOUT 1000
@@ -340,6 +339,7 @@
 #define CAN_ID_REQUEST 0x7FF
 
 #define CAN_REPLY_MASK 0x7FF
+// Information reply: max index, packet count << 4, 0, firmware x/y/z, type, board code.
 #define CAN_ID_REPLY 0x780
 
 #define CAN_SETUP_MASK 0x700
@@ -355,7 +355,7 @@
  *
  *   0x7FF  [CAN_SETUP_MODE_ENTER]   programmer → all
  *   0x7FF  [CAN_SETUP_MODE_LEAVE]   programmer → all
- *   0x7F8  [op] [type] [status] [maj] [min] [patch]
+ *   0x7F8  [op] [type] [status] [fw major] [fw minor] [patch] [hw major] [hw minor]
  *          status 1 = ok, 0 = refused (controller heartbeat)
  */
 #define CAN_ID_SETUP_MODE 0x7F8

@@ -31,8 +31,9 @@
 #define MODULE CONTROLLER_MODULE
 
 /* ===== MODULE VERSIONS ===== */
-// #define CONTROLLER_MODULE_VERSION V_2_0_0
-#define CONTROLLER_MODULE_VERSION V_2_1_0
+#define CONTROLLER_SOFTWARE_VERSION LOCO_VERSION(0, 9, 0)
+// #define CONTROLLER_HARDWARE_VERSION V_2_0_0
+#define CONTROLLER_HARDWARE_VERSION V_2_1_0
 /* ===================================================================== */
 
 
@@ -49,7 +50,8 @@
 // #define MODULE DRIVE_MODULE
 
 /* ===== MODULE VERSIONS ===== */
-// #define DRIVE_MODULE_VERSION V_2_0_0
+// #define DRIVE_SOFTWARE_VERSION LOCO_VERSION(0, 9, 0)
+// #define DRIVE_HARDWARE_VERSION V_3_0_0
 /* ===================================================================== */
 
 
@@ -63,9 +65,10 @@
 // #define MODULE VEHICLE_MODULE
 
 /* ===== MODULE VERSIONS ===== */
-// #define VEHICLE_MODULE_VERSION V_2_0_0
-// #define VEHICLE_MODULE_VERSION V_2_1_0
-// #define VEHICLE_MODULE_VERSION V_2_2_0
+// #define VEHICLE_SOFTWARE_VERSION LOCO_VERSION(0, 9, 0)
+// #define VEHICLE_HARDWARE_VERSION V_2_0_0
+// #define VEHICLE_HARDWARE_VERSION V_2_1_0
+// #define VEHICLE_HARDWARE_VERSION V_2_2_0
 /* ===================================================================== */
 
 
@@ -78,8 +81,9 @@
 // #define MODULE SENSOR_MODULE
 
 /* ===== MODULE VERSIONS ===== */
-// #define SENSOR_MODULE_VERSION V_2_0_0
-// #define SENSOR_MODULE_VERSION V_2_1_0
+// #define SENSOR_SOFTWARE_VERSION LOCO_VERSION(0, 9, 0)
+// #define SENSOR_HARDWARE_VERSION V_2_0_0
+// #define SENSOR_HARDWARE_VERSION V_2_1_0
 /* ===================================================================== */
 
 
@@ -91,8 +95,9 @@
 // #define MODULE SERVO_MODULE
 
 /* ===== MODULE VERSIONS ===== */
-// #define SERVO_MODULE_VERSION V_2_0_0
-// #define SERVO_MODULE_VERSION V_2_1_0
+// #define SERVO_SOFTWARE_VERSION LOCO_VERSION(0, 9, 0)
+// #define SERVO_HARDWARE_VERSION V_2_0_0
+// #define SERVO_HARDWARE_VERSION V_2_1_0
 /* ===================================================================== */
 
 
@@ -106,8 +111,9 @@
 // #define MODULE SWITCH_MODULE
 
 /* ===== MODULE VERSIONS ===== */
-// #define SWITCH_MODULE_VERSION V_2_0_0
-// #define SWITCH_MODULE_VERSION V_2_1_0
+// #define SWITCH_SOFTWARE_VERSION LOCO_VERSION(0, 9, 0)
+// #define SWITCH_HARDWARE_VERSION V_2_0_0
+// #define SWITCH_HARDWARE_VERSION V_2_1_0
 /* ===================================================================== */
 
 /* ====================================================================== */

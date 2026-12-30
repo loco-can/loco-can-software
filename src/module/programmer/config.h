@@ -18,7 +18,7 @@
 #define MODULE_TYPE TYPE_PROGRAMMER
 
 
-#if defined(PROGRAMMER_MODULE_VERSION) && LOCO_VERSION_IS(PROGRAMMER_MODULE_VERSION, 2, 0)
+#if defined(PROGRAMMER_HARDWARE_VERSION) && LOCO_VERSION_IS(PROGRAMMER_HARDWARE_VERSION, 2, 0)
 
 	// ======================================
 	// ESP32-WROOM-32
@@ -72,11 +72,11 @@
 	#define PROGRAMMER_IO14 14
 	#define PROGRAMMER_IO15 13
 	
-#elif defined(PROGRAMMER_MODULE_VERSION)
-	#error "Set PROGRAMMER_MODULE_VERSION in platformio.ini (V_2_0_0)"
+#elif defined(PROGRAMMER_HARDWARE_VERSION)
+	#error "Set custom_hardware_version to a supported board revision in platformio.ini"
 #endif
 
-#if defined(PROGRAMMER_MODULE_VERSION)
+#if defined(PROGRAMMER_HARDWARE_VERSION)
 #include "main.h"
 #endif
 

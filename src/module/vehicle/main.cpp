@@ -55,13 +55,13 @@ void MODULE_VEHICLE::_load_settings(void) {
 
 	vehicle_eeprom_begin();
 
-	uint8_t version = (uint8_t)LOCO_VERSION_CODE(VEHICLE_MODULE_VERSION);
+	uint8_t version = (uint8_t)LOCO_VERSION_CODE(VEHICLE_HARDWARE_VERSION);
 	uint8_t magic = EEPROM.read(0);
 	uint8_t schema = EEPROM.read(1);
 	uint8_t stored_version = EEPROM.read(2);
 
 	if (magic != VEHICLE_SETTINGS_MAGIC || schema != VEHICLE_SETTINGS_SCHEMA || stored_version != version) {
-		vehicle_settings_defaults(_settings, VEHICLE_MODULE_VERSION);
+		vehicle_settings_defaults(_settings, VEHICLE_HARDWARE_VERSION);
 		_save_settings();
 		return;
 	}
@@ -106,7 +106,8 @@ void MODULE_VEHICLE::_handle_settings(CAN_MESSAGE message) {
 		_settings,
 		message,
 		(uint16_t)can.uuid(),
-		VEHICLE_MODULE_VERSION,
+		VEHICLE_HARDWARE_VERSION,
+		VEHICLE_SOFTWARE_VERSION,
 		MODULE_TYPE
 	);
 

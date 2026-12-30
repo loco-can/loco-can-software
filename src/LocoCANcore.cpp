@@ -73,7 +73,7 @@ void LocoCANcore::begin(void) {
 
 	loco_setup_clear(loco_setup);
 	_module_heartbeat.begin(MODULE_HEARTBEAT_TIMEOUT);
-	#ifndef PROGRAMMER_MODULE_VERSION
+	#ifndef PROGRAMMER_HARDWARE_VERSION
 		_send_module_heartbeat();
 	#endif
 
@@ -101,7 +101,7 @@ static void loco_setup_dispatch(CAN_MESSAGE &message) {
 		now
 	);
 
-#ifndef PROGRAMMER_MODULE_VERSION
+#ifndef PROGRAMMER_HARDWARE_VERSION
 	if (ev == LOCO_SETUP_EV_ENTER || ev == LOCO_SETUP_EV_REFUSE || ev == LOCO_SETUP_EV_LEAVE) {
 		CAN_MESSAGE ack;
 		const uint8_t op = (ev == LOCO_SETUP_EV_LEAVE)
@@ -115,7 +115,8 @@ static void loco_setup_dispatch(CAN_MESSAGE &message) {
 			(uint16_t)can.uuid(),
 			op,
 			(uint8_t)LOCO_MODULE_TYPE,
-			LOCO_MODULE_VERSION,
+			LOCO_SOFTWARE_VERSION,
+			LOCO_HARDWARE_VERSION,
 			status
 		);
 		can.send(ack);
@@ -138,7 +139,7 @@ void LocoCANcore::update(void) {
 		loco_setup.active = false;
 	}
 
-	#ifndef PROGRAMMER_MODULE_VERSION
+	#ifndef PROGRAMMER_HARDWARE_VERSION
 		if (!loco_setup.active && _module_heartbeat.update()) {
 			_send_module_heartbeat();
 		}
@@ -154,7 +155,7 @@ void LocoCANcore::update(void) {
 	while (n < 24 && can.fetch(can_message)) {
 		n++;
 		loco_setup_dispatch(can_message);
-#ifndef PROGRAMMER_MODULE_VERSION
+#ifndef PROGRAMMER_HARDWARE_VERSION
 		if (loco_setup.active) {
 			const bool empty = can_message.id == 0 && can_message.uuid == 0 && can_message.size == 0;
 			if (!empty && !loco_setup_is_range(can_message.id)) {
@@ -186,21 +187,23 @@ void LocoCANcore::_send_module_heartbeat(void) {
 	CAN_MESSAGE heartbeat;
 	heartbeat.id = CAN_ID_MODULE_HEARTBEAT;
 	heartbeat.uuid = 0;
-	heartbeat.size = 4;
+	heartbeat.size = 6;
+	heartbeat.data[4] = LOCO_VERSION_MAJOR(LOCO_HARDWARE_VERSION);
+	heartbeat.data[5] = LOCO_VERSION_MINOR(LOCO_HARDWARE_VERSION);
 	heartbeat.data[0] = (uint8_t)LOCO_MODULE_TYPE;
-	heartbeat.data[1] = (uint8_t)LOCO_VERSION_MAJOR(LOCO_MODULE_VERSION);
-	heartbeat.data[2] = (uint8_t)LOCO_VERSION_MINOR(LOCO_MODULE_VERSION);
-	heartbeat.data[3] = (uint8_t)LOCO_VERSION_PATCH(LOCO_MODULE_VERSION);
+	heartbeat.data[1] = (uint8_t)LOCO_VERSION_MAJOR(LOCO_SOFTWARE_VERSION);
+	heartbeat.data[2] = (uint8_t)LOCO_VERSION_MINOR(LOCO_SOFTWARE_VERSION);
+	heartbeat.data[3] = (uint8_t)LOCO_VERSION_PATCH(LOCO_SOFTWARE_VERSION);
 
 	/* #ifdef DEBUG
 		Serial.print("> module heartbeat type 0x");
 		Serial.print((uint8_t)LOCO_MODULE_TYPE, HEX);
 		Serial.print(" ver ");
-		Serial.print((uint8_t)LOCO_VERSION_MAJOR(LOCO_MODULE_VERSION));
+		Serial.print((uint8_t)LOCO_VERSION_MAJOR(LOCO_SOFTWARE_VERSION));
 		Serial.print(".");
-		Serial.print((uint8_t)LOCO_VERSION_MINOR(LOCO_MODULE_VERSION));
+		Serial.print((uint8_t)LOCO_VERSION_MINOR(LOCO_SOFTWARE_VERSION));
 		Serial.print(".");
-		Serial.print((uint8_t)LOCO_VERSION_PATCH(LOCO_MODULE_VERSION));
+		Serial.print((uint8_t)LOCO_VERSION_PATCH(LOCO_SOFTWARE_VERSION));
 		Serial.println(can.send(heartbeat) ? " ok" : " fail");
 	#else */
 		can.send(heartbeat);
@@ -227,24 +230,28 @@ void LocoCANcore::identify(void) {
 	#ifndef LOCO_MODULE_NAME
 		#error "LOCO_MODULE_NAME must be defined by the selected module"
 	#endif
-	#ifndef LOCO_MODULE_VERSION
-		#error "LOCO_MODULE_VERSION must be defined by the selected module"
+	#ifndef LOCO_SOFTWARE_VERSION
+		#error "LOCO_SOFTWARE_VERSION must be defined by the selected module"
 	#endif
 
 	Serial.print(F("LOCO type="));
 	Serial.print(LOCO_MODULE_NAME);
 	Serial.print(F(" ver="));
-	Serial.print((unsigned)LOCO_VERSION_MAJOR(LOCO_MODULE_VERSION));
+	Serial.print((unsigned)LOCO_VERSION_MAJOR(LOCO_SOFTWARE_VERSION));
 	Serial.print('.');
-	Serial.print((unsigned)LOCO_VERSION_MINOR(LOCO_MODULE_VERSION));
+	Serial.print((unsigned)LOCO_VERSION_MINOR(LOCO_SOFTWARE_VERSION));
 	Serial.print('.');
-	Serial.print((unsigned)LOCO_VERSION_PATCH(LOCO_MODULE_VERSION));
+	Serial.print((unsigned)LOCO_VERSION_PATCH(LOCO_SOFTWARE_VERSION));
 	Serial.print(F(" id=0x"));
 	if ((uint8_t)LOCO_MODULE_TYPE < 0x10) {
 		Serial.print('0');
 	}
 	Serial.print((uint8_t)LOCO_MODULE_TYPE, HEX);
 	Serial.print(F(" can="));
-	Serial.println(can.alive() ? '1' : '0');
+	Serial.print(can.alive() ? '1' : '0');
+	Serial.print(F(" hw="));
+	Serial.print((unsigned)LOCO_VERSION_MAJOR(LOCO_HARDWARE_VERSION));
+	Serial.print('.');
+	Serial.println((unsigned)LOCO_VERSION_MINOR(LOCO_HARDWARE_VERSION));
 	Serial.flush();
 }

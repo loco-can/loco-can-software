@@ -25,11 +25,11 @@
 
 
 /* ******************************************
- * The module version is set in the config.h file.
+ * PlatformIO selects the hardware revision.
  * Skip the pin map when another module is selected.
  */
 
-#if defined(SWITCH_MODULE_VERSION) && LOCO_VERSION_IS(SWITCH_MODULE_VERSION, 1, 0)
+#if defined(SWITCH_HARDWARE_VERSION) && LOCO_VERSION_IS(SWITCH_HARDWARE_VERSION, 1, 0)
 
 	// BOARD VERSION 1.0
 	//
@@ -87,7 +87,7 @@
 	#define SWITCH_CURRENT_FULL_SCALE_MA 30000
 
 
-#elif defined(SWITCH_MODULE_VERSION) && LOCO_VERSION_IS(SWITCH_MODULE_VERSION, 2, 0)
+#elif defined(SWITCH_HARDWARE_VERSION) && LOCO_VERSION_IS(SWITCH_HARDWARE_VERSION, 2, 0)
 
 	// Print V1.2 extension bus
 	// 8x2 pins
@@ -140,7 +140,7 @@
 	#define SWITCH_CURRENT_PORT C1
 	#define SWITCH_CURRENT_FULL_SCALE_MA 30000
 
-#elif defined(SWITCH_MODULE_VERSION) && LOCO_VERSION_IS(SWITCH_MODULE_VERSION, 2, 1)
+#elif defined(SWITCH_HARDWARE_VERSION) && LOCO_VERSION_IS(SWITCH_HARDWARE_VERSION, 2, 1)
 
 	// Print V1.2 extension bus
 	// 8x2 pins
@@ -193,11 +193,11 @@
 	#define SWITCH_CURRENT_PORT C1
 	#define SWITCH_CURRENT_FULL_SCALE_MA 30000
 
-#elif defined(SWITCH_MODULE_VERSION)
+#elif defined(SWITCH_HARDWARE_VERSION)
 	#error "No valid board version selected"
 #endif
 
-#if defined(SWITCH_MODULE_VERSION)
+#if defined(SWITCH_HARDWARE_VERSION)
 /*
  * INCLUDE CLASS
  */

@@ -22,13 +22,12 @@ DTR resets the board (usually via 100 nF). If that does not answer,
   loco-flash ls
   loco-flash write -module controller -hardware 2.1 -port /dev/ttyUSB0
   loco-flash write -module switch -hardware 2.1 -all-ftdi
-  loco-flash write -file controller_v2_1_0.hex -port COM3
+  loco-flash write -file controller_hw2_1_v3_4_2.hex -port COM3
   loco-flash manifest -dir dist -out dist/manifest.json
 
 With no arguments, loco-flash opens the workshop window. The newest
 release that contains a matching .hex is used, including pre-releases.
--hardware 2.1 takes the highest patch (2.1.12). -hardware 2.1.12 selects
-that patch. -stable skips pre-releases. -avrdude uses an external avrdude
+-hardware 2.1 selects the board. Add -software 3.4.2 for exact firmware. -stable skips pre-releases. -avrdude uses an external avrdude
 instead of the built-in programmer.
 
 ESP32 .bin images are not written over FTDI.
@@ -94,8 +93,11 @@ func cmdIdentify(ctx context.Context, args []string) error {
 		return err
 	}
 	fmt.Printf("%s", info.Module)
+	if info.Hardware != "" {
+		fmt.Printf(" HW %s", info.Hardware)
+	}
 	if info.Version != "" {
-		fmt.Printf(" %s", info.Version)
+		fmt.Printf(" FW %s", info.Version)
 	}
 	if info.TypeID != 0 {
 		fmt.Printf(" id=0x%02x", info.TypeID)
@@ -172,7 +174,7 @@ func cmdLS(ctx context.Context, args []string) error {
 	}
 	fmt.Printf("%s  %s  %s  %s\n", title, show.Tag, kind, when)
 	for _, img := range show.Images {
-		fmt.Printf("  %s  %s  %s\n", img.Module, img.Version, img.File)
+		fmt.Printf("  %s  HW %s  FW %s  %s\n", img.Module, img.Hardware, img.Version, img.File)
 	}
 	return nil
 }
@@ -209,6 +211,7 @@ func cmdWrite(ctx context.Context, args []string) error {
 	var rel releaseFlags
 	rel.add(fs)
 	module := fs.String("module", "", "module name, for example controller")
+	software := fs.String("software", "", "exact firmware major.minor.patch")
 	hardware := fs.String("hardware", "", "hardware major.minor or exact major.minor.patch")
 	file := fs.String("file", "", "local .hex file (skips the GitHub release)")
 	portName := fs.String("port", "", "serial port of one FTDI adapter")
@@ -228,7 +231,7 @@ func cmdWrite(ctx context.Context, args []string) error {
 		return fmt.Errorf("pass -port or -all-ftdi")
 	}
 
-	img, tag, err := resolveImage(ctx, rel, *module, *hardware, *file)
+	img, tag, err := resolveImage(ctx, rel, *module, *hardware, *software, *file)
 	if err != nil {
 		return err
 	}
@@ -279,7 +282,7 @@ func cmdWrite(ctx context.Context, args []string) error {
 	}
 
 	if *dry {
-		fmt.Printf("%s %s  %s\n", img.Module, img.Version, img.File)
+		fmt.Printf("%s HW %s FW %s  %s\n", img.Module, img.Hardware, img.Version, img.File)
 		for _, port := range ports {
 			fmt.Printf("%s\n", port.Name)
 			if *avrdude != "" {
@@ -296,7 +299,7 @@ func cmdWrite(ctx context.Context, args []string) error {
 
 	var failed []string
 	for _, port := range ports {
-		fmt.Fprintf(os.Stderr, "write %s %s to %s\n", img.Module, img.Version, port.Name)
+		fmt.Fprintf(os.Stderr, "write %s HW %s FW %s to %s\n", img.Module, img.Hardware, img.Version, port.Name)
 		attempt, cancel := context.WithTimeout(ctx, *timeout)
 		var err error
 		if *avrdude != "" {
@@ -325,9 +328,19 @@ func cmdWrite(ctx context.Context, args []string) error {
 	return nil
 }
 
-func resolveImage(ctx context.Context, rel releaseFlags, module, hardware, file string) (Image, string, error) {
+func resolveImage(ctx context.Context, rel releaseFlags, module, hardware, software, file string) (Image, string, error) {
+	if software != "" {
+		v, err := parseVersion(software)
+		if err != nil || !v.Exact {
+			return Image{}, "", fmt.Errorf("expected -software major.minor.patch")
+		}
+		software = v.String()
+	}
 	if file != "" {
 		img, ok := parseFirmwareName(file)
+		if software != "" && img.Version != software || hardware != "" && img.Hardware != hardware {
+			return Image{}, "", fmt.Errorf("file does not match requested versions")
+		}
 		if !ok {
 			img = Image{Module: module, File: file, MCU: "atmega328p", Protocol: "arduino", Baud: 115200}
 		}
@@ -343,10 +356,20 @@ func resolveImage(ctx context.Context, rel releaseFlags, module, hardware, file 
 	if err != nil {
 		return Image{}, "", err
 	}
+	if software != "" {
+		for i, release := range releases {
+			releases[i].Images = nil
+			for _, image := range release.Images {
+				if image.Version == software {
+					releases[i].Images = append(releases[i].Images, image)
+				}
+			}
+		}
+	}
 	chosen, img, err := Choose(releases, module, hardware)
 	if err != nil {
 		return Image{}, "", err
 	}
-	fmt.Fprintf(os.Stderr, "release %s  %s %s  %s\n", chosen.Tag, img.Module, img.Version, img.File)
+	fmt.Fprintf(os.Stderr, "release %s  %s HW %s FW %s  %s\n", chosen.Tag, img.Module, img.Hardware, img.Version, img.File)
 	return img, chosen.Tag, nil
 }

@@ -27,13 +27,13 @@ static void servo_params_copy_name(SERVO_PARAMS &params, const char *name) {
 }
 
 
-void servo_params_defaults(SERVO_PARAMS &params, uint32_t module_version) {
+void servo_params_defaults(SERVO_PARAMS &params, uint32_t hardware_version) {
 
 	for (uint8_t i = 0; i < SERVO_PARAM_BYTES; i++) {
 		params.bytes[i] = 0;
 	}
 
-	params.bytes[SERVO_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(module_version);
+	params.bytes[SERVO_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(hardware_version);
 
 	for (uint8_t i = 0; i < SERVO_OUTPUT_COUNT; i++) {
 		params.bytes[SERVO_PARAM_MAP + i] = SERVO_DEFAULT_MAP[i];
@@ -76,7 +76,7 @@ static bool servo_params_uuid_match(const CAN_MESSAGE &message, uint16_t self_uu
 }
 
 
-static void servo_params_info(SERVO_PARAM_RESULT &result, const SERVO_PARAMS &params, uint32_t module_version, uint8_t module_type) {
+static void servo_params_info(SERVO_PARAM_RESULT &result, const SERVO_PARAMS &params, uint32_t software_version, uint8_t module_type) {
 
 	uint8_t nlen = 0;
 	while (nlen < SERVO_PARAM_NAME_LEN && params.name[nlen] != 0) {
@@ -92,14 +92,15 @@ static void servo_params_info(SERVO_PARAM_RESULT &result, const SERVO_PARAMS &pa
 	CAN_MESSAGE &info = result.reply[0];
 	servo_params_clear(info);
 	info.id = CAN_ID_REPLY;
-	info.size = 7;
+	info.size = 8;
 	info.data[0] = (uint8_t)(SERVO_PARAM_BYTES - 1);
 	info.data[1] = (uint8_t)(total << 4);
 	info.data[2] = 0;
-	info.data[3] = (uint8_t)LOCO_VERSION_MAJOR(module_version);
-	info.data[4] = (uint8_t)LOCO_VERSION_MINOR(module_version);
-	info.data[5] = (uint8_t)LOCO_VERSION_PATCH(module_version);
+	info.data[3] = (uint8_t)LOCO_VERSION_MAJOR(software_version);
+	info.data[4] = (uint8_t)LOCO_VERSION_MINOR(software_version);
+	info.data[5] = (uint8_t)LOCO_VERSION_PATCH(software_version);
 	info.data[6] = module_type;
+	info.data[7] = params.bytes[SERVO_PARAM_VERSION];
 
 	for (uint8_t p = 0; p < name_packets; p++) {
 		CAN_MESSAGE &name = result.reply[1 + p];
@@ -153,7 +154,8 @@ SERVO_PARAM_RESULT servo_params_on_can(
 	SERVO_PARAMS &params,
 	const CAN_MESSAGE &message,
 	uint16_t self_uuid,
-	uint32_t module_version,
+	uint32_t hardware_version,
+	uint32_t software_version,
 	uint8_t module_type
 ) {
 
@@ -167,7 +169,7 @@ SERVO_PARAM_RESULT servo_params_on_can(
 	if (message.id == CAN_ID_REQUEST) {
 		bool global = (message.size == 0) || (message.size >= 1 && message.data[0] == 0xFF);
 		if (global) {
-			servo_params_info(result, params, module_version, module_type);
+			servo_params_info(result, params, software_version, module_type);
 			return result;
 		}
 
@@ -176,7 +178,7 @@ SERVO_PARAM_RESULT servo_params_on_can(
 		}
 
 		if (message.size == 2) {
-			servo_params_info(result, params, module_version, module_type);
+			servo_params_info(result, params, software_version, module_type);
 			return result;
 		}
 
@@ -238,7 +240,7 @@ SERVO_PARAM_RESULT servo_params_on_can(
 
 	for (uint8_t i = 0; i < length; i++) {
 		uint8_t at = (uint8_t)(index + i);
-		if (at == SERVO_PARAM_VERSION && message.data[2 + i] != (uint8_t)LOCO_VERSION_CODE(module_version)) {
+		if (at == SERVO_PARAM_VERSION && message.data[2 + i] != (uint8_t)LOCO_VERSION_CODE(hardware_version)) {
 			return result;
 		}
 		if (at >= SERVO_PARAM_MAP && at < SERVO_PARAM_BYTES && !servo_map_valid(message.data[2 + i])) {
@@ -250,7 +252,7 @@ SERVO_PARAM_RESULT servo_params_on_can(
 		params.bytes[index + i] = message.data[2 + i];
 	}
 
-	params.bytes[SERVO_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(module_version);
+	params.bytes[SERVO_PARAM_VERSION] = (uint8_t)LOCO_VERSION_CODE(hardware_version);
 	result.changed = true;
 	return result;
 }

@@ -124,19 +124,22 @@ inline void loco_setup_make_ack(
 	uint16_t uuid,
 	uint8_t op,
 	uint8_t type,
-	uint32_t version,
+	uint32_t software_version,
+	uint32_t hardware_version,
 	uint8_t status
 ) {
 	memset(&out, 0, sizeof(out));
 	out.id = CAN_ID_SETUP_MODE;
 	out.uuid = uuid;
-	out.size = 6;
+	out.size = 8;
+	out.data[6] = LOCO_VERSION_MAJOR(hardware_version);
+	out.data[7] = LOCO_VERSION_MINOR(hardware_version);
 	out.data[0] = op;
 	out.data[1] = type;
 	out.data[2] = status;
-	out.data[3] = (uint8_t)LOCO_VERSION_MAJOR(version);
-	out.data[4] = (uint8_t)LOCO_VERSION_MINOR(version);
-	out.data[5] = (uint8_t)LOCO_VERSION_PATCH(version);
+	out.data[3] = (uint8_t)LOCO_VERSION_MAJOR(software_version);
+	out.data[4] = (uint8_t)LOCO_VERSION_MINOR(software_version);
+	out.data[5] = (uint8_t)LOCO_VERSION_PATCH(software_version);
 }
 
 #endif

@@ -2,11 +2,11 @@
  * Controller parameters stored in EEPROM and edited over the CAN setup
  * protocol (0x7FF request, 0x780 reply, 0x700-0x77F write).
  *
- * Byte 0 is the module version. The following bytes are the analog-switch
+ * Byte 0 is the hardware code. The following bytes are the analog-switch
  * positions (count, then little-endian ADC points, index 0 = first
  * programmed point) and the drive/brake lever positions.
  *
- *   0      version code, major*10+minor (2.1.12 is stored as 21)
+ *   0      version code, major*10+minor (hardware 2.1 is stored as 21)
  *   1      mains count
  *   2..7   mains points (3 x uint16)
  *   8      direction count
@@ -110,7 +110,7 @@ struct CONTROLLER_PARAM_RESULT {
 	bool changed;
 };
 
-void controller_params_defaults(CONTROLLER_PARAMS &params, uint16_t resolution, bool dual_brake, uint32_t module_version);
+void controller_params_defaults(CONTROLLER_PARAMS &params, uint16_t resolution, bool dual_brake, uint32_t hardware_version);
 void controller_params_init_levers(CONTROLLER_PARAMS &params, uint16_t resolution, bool dual_brake);
 void controller_params_init_gauges(CONTROLLER_PARAMS &params);
 bool controller_params_levers_look_dual(const CONTROLLER_PARAMS &params, uint16_t resolution);
@@ -131,7 +131,8 @@ CONTROLLER_PARAM_RESULT controller_params_on_can(
 	CONTROLLER_PARAMS &params,
 	const CAN_MESSAGE &message,
 	uint16_t self_uuid,
-	uint32_t module_version,
+	uint32_t hardware_version,
+	uint32_t software_version,
 	uint8_t module_type
 );
 

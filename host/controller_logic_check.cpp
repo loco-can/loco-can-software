@@ -265,12 +265,13 @@ int controller_logic_check(void) {
 	request.size = 1;
 	request.data[0] = 0xFF;
 	for (uint8_t i = 1; i < 8; i++) request.data[i] = 0;
-	CONTROLLER_PARAM_RESULT info = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), CONTROLLER_TYPE_ID);
+	CONTROLLER_PARAM_RESULT info = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), CONTROLLER_TYPE_ID);
 	expect_u8("info packets", info.reply_count, 2);
 	expect_u8("info max", info.reply[0].data[0], (uint8_t)(CONTROLLER_PARAM_BYTES - 1));
-	expect_u8("info major", info.reply[0].data[3], 2);
-	expect_u8("info minor", info.reply[0].data[4], 1);
-	expect_u8("info patch", info.reply[0].data[5], 0);
+	expect_u8("info hardware", info.reply[0].data[7], 21);
+	expect_u8("info major", info.reply[0].data[3], 3);
+	expect_u8("info minor", info.reply[0].data[4], 4);
+	expect_u8("info patch", info.reply[0].data[5], 2);
 	expect_u8("info type", info.reply[0].data[6], CONTROLLER_TYPE_ID);
 	expect_u8("info name id", (uint8_t)info.reply[1].id, (uint8_t)CAN_ID_REPLY);
 
@@ -279,7 +280,7 @@ int controller_logic_check(void) {
 	request.data[1] = 0x34;
 	request.data[2] = CONTROLLER_PARAM_DRIVE_FULL;
 	request.data[3] = 2;
-	CONTROLLER_PARAM_RESULT value = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), CONTROLLER_TYPE_ID);
+	CONTROLLER_PARAM_RESULT value = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), CONTROLLER_TYPE_ID);
 	expect_u8("value size", value.reply[0].size, 2);
 	expect_u8("value id low", (uint8_t)(value.reply[0].id & 0x7F), CONTROLLER_PARAM_DRIVE_FULL);
 	expect_u16("value drive full", (uint16_t)(value.reply[0].data[0] | (value.reply[0].data[1] << 8)), 1023);
@@ -290,7 +291,7 @@ int controller_logic_check(void) {
 	request.data[1] = 0x01;
 	request.data[2] = 0x10;
 	request.data[3] = 0x00;
-	CONTROLLER_PARAM_RESULT rejected = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), CONTROLLER_TYPE_ID);
+	CONTROLLER_PARAM_RESULT rejected = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), CONTROLLER_TYPE_ID);
 	if (rejected.changed) {
 		fprintf(stderr, "FAIL foreign uuid must not change parameters\n");
 		g_fails++;
@@ -300,7 +301,7 @@ int controller_logic_check(void) {
 	request.data[1] = 0x34;
 	request.data[2] = 0x00;
 	request.data[3] = 0x02;
-	CONTROLLER_PARAM_RESULT written = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), CONTROLLER_TYPE_ID);
+	CONTROLLER_PARAM_RESULT written = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), CONTROLLER_TYPE_ID);
 	if (!written.changed) {
 		fprintf(stderr, "FAIL own uuid write was ignored\n");
 		g_fails++;
@@ -314,7 +315,7 @@ int controller_logic_check(void) {
 	request.data[4] = 'O';
 	request.data[5] = 'C';
 	request.data[6] = 'O';
-	CONTROLLER_PARAM_RESULT named = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), CONTROLLER_TYPE_ID);
+	CONTROLLER_PARAM_RESULT named = controller_params_on_can(params, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), CONTROLLER_TYPE_ID);
 	if (!named.changed || params.name[0] != 'L' || params.name[3] != 'O' || params.name[4] != 0) {
 		fprintf(stderr, "FAIL module name was not stored\n");
 		g_fails++;
@@ -322,8 +323,8 @@ int controller_logic_check(void) {
 	expect_u8("version stays", params.bytes[CONTROLLER_PARAM_VERSION], 21);
 
 	CONTROLLER_PARAMS patched;
-	controller_params_defaults(patched, 1024, false, LOCO_VERSION(2, 1, 12));
-	expect_u8("2.1.12 settings code", patched.bytes[CONTROLLER_PARAM_VERSION], 21);
+	controller_params_defaults(patched, 1024, false, LOCO_VERSION(2, 0, 0));
+	expect_u8("2.0 settings code", patched.bytes[CONTROLLER_PARAM_VERSION], 20);
 	CAN_MESSAGE patch_request;
 	patch_request.id = CAN_ID_REQUEST;
 	patch_request.uuid = 1;
@@ -331,11 +332,12 @@ int controller_logic_check(void) {
 	patch_request.data[0] = 0xFF;
 	for (uint8_t i = 1; i < 8; i++) patch_request.data[i] = 0;
 	CONTROLLER_PARAM_RESULT patch_info = controller_params_on_can(
-		patched, patch_request, 0x1234, LOCO_VERSION(2, 1, 12), CONTROLLER_TYPE_ID);
-	expect_u8("2.1.12 major", patch_info.reply[0].data[3], 2);
-	expect_u8("2.1.12 minor", patch_info.reply[0].data[4], 1);
-	expect_u8("2.1.12 patch", patch_info.reply[0].data[5], 12);
-	expect_u8("2.1.12 type", patch_info.reply[0].data[6], CONTROLLER_TYPE_ID);
+		patched, patch_request, 0x1234, LOCO_VERSION(2, 0, 0), LOCO_VERSION(3, 4, 2), CONTROLLER_TYPE_ID);
+	expect_u8("same firmware on hardware 2.0", patch_info.reply[0].data[7], 20);
+	expect_u8("3.4.2 major", patch_info.reply[0].data[3], 3);
+	expect_u8("3.4.2 minor", patch_info.reply[0].data[4], 4);
+	expect_u8("3.4.2 patch", patch_info.reply[0].data[5], 2);
+	expect_u8("3.4.2 type", patch_info.reply[0].data[6], CONTROLLER_TYPE_ID);
 
 	expect_u8("dir 3pos reverse", controller_dir_from_switch(0, 3), CONTROLLER_DIR_REVERSE);
 	expect_u8("dir 3pos neutral", controller_dir_from_switch(1, 3), CONTROLLER_DIR_NEUTRAL);

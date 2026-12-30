@@ -58,21 +58,36 @@ func (v parsedVersion) less(o parsedVersion) bool {
 	return v.Patch < o.Patch
 }
 
-var firmwareName = regexp.MustCompile(`(?i)^([a-z0-9]+)_v([0-9]+)_([0-9]+)_([0-9]+)\.(hex|bin)$`)
+var firmwareName = regexp.MustCompile(`(?i)^([a-z0-9]+)(?:_hw([0-9]+)_([0-9]+))?_v([0-9]+)_([0-9]+)_([0-9]+)\.(hex|bin)$`)
+
+// Legacy files encode the board in the firmware number. Their versions
+// cannot be ordered numerically against independently versioned releases.
+func (img Image) legacy() bool {
+	return !strings.Contains(strings.ToLower(filepath.Base(img.File)), "_hw")
+}
 
 func parseFirmwareName(name string) (Image, bool) {
 	m := firmwareName.FindStringSubmatch(filepath.Base(name))
 	if m == nil {
 		return Image{}, false
 	}
-	major, _ := strconv.Atoi(m[2])
-	minor, _ := strconv.Atoi(m[3])
-	patch, _ := strconv.Atoi(m[4])
-	ext := strings.ToLower(m[5])
+	software, err := parseVersion(strings.Join(m[4:7], "."))
+	if err != nil {
+		return Image{}, false
+	}
+	hardware := software.hardware()
+	if m[2] != "" {
+		board, err := parseVersion(m[2] + "." + m[3])
+		if err != nil || board.Minor > 9 || board.Major*10+board.Minor > 255 {
+			return Image{}, false
+		}
+		hardware = board.hardware()
+	}
+	ext := strings.ToLower(m[7])
 	img := Image{
 		Module:   strings.ToLower(m[1]),
-		Hardware: fmt.Sprintf("%d.%d", major, minor),
-		Version:  fmt.Sprintf("%d.%d.%d", major, minor, patch),
+		Hardware: hardware,
+		Version:  software.String(),
 		File:     filepath.Base(name),
 		MCU:      "atmega328p",
 		Protocol: "arduino",
@@ -80,6 +95,9 @@ func parseFirmwareName(name string) (Image, bool) {
 	}
 	if ext == "bin" {
 		img.MCU = "esp32s3"
+		if hardware == "2.0" && (img.Module == "wifi" || img.Module == "programmer") {
+			img.MCU = "esp32"
+		}
 		img.Protocol = "esptool"
 		img.Baud = 0
 	}
@@ -95,7 +113,7 @@ func parseVersion(s string) (parsedVersion, error) {
 	nums := make([]int, len(parts))
 	for i, part := range parts {
 		n, err := strconv.Atoi(part)
-		if err != nil || n < 0 {
+		if err != nil || n < 0 || n > 255 {
 			return parsedVersion{}, fmt.Errorf("version %q must be major.minor or major.minor.patch", s)
 		}
 		nums[i] = n
@@ -116,7 +134,7 @@ func (img Image) version() (parsedVersion, error) {
 }
 
 // Select picks the firmware for a module and hardware.
-// hardware is "2.1" (highest patch) or "2.1.12" (that patch only).
+// A three-part hardware argument preserves legacy exact-version selection.
 func Select(images []Image, module, hardware string) (Image, error) {
 	module = strings.ToLower(strings.TrimSpace(module))
 	if module == "" {
@@ -136,10 +154,10 @@ func Select(images []Image, module, hardware string) (Image, error) {
 		if err != nil {
 			return Image{}, err
 		}
-		if got.Major != want.Major || got.Minor != want.Minor {
+		if img.Hardware != want.hardware() {
 			continue
 		}
-		if want.Exact && got.Patch != want.Patch {
+		if want.Exact && got.String() != want.String() {
 			continue
 		}
 		match = append(match, img)
@@ -148,9 +166,12 @@ func Select(images []Image, module, hardware string) (Image, error) {
 		return Image{}, fmt.Errorf("no %s firmware for %s\n%s", module, hardware, formatImages(images))
 	}
 	sort.Slice(match, func(i, j int) bool {
+		if match[i].legacy() != match[j].legacy() {
+			return !match[i].legacy()
+		}
 		vi, _ := match[i].version()
 		vj, _ := match[j].version()
-		return vi.Patch > vj.Patch
+		return vj.less(vi)
 	})
 	return match[0], nil
 }
@@ -167,6 +188,7 @@ func matchProbedRelease(releases []Release, info ModuleInfo) (int, Image, bool) 
 	if info.Module == "" {
 		return -1, Image{}, false
 	}
+	hardware := info.Hardware
 	var want parsedVersion
 	haveWant := false
 	if info.Version != "" {
@@ -175,6 +197,9 @@ func matchProbedRelease(releases []Release, info ModuleInfo) (int, Image, bool) 
 			return -1, Image{}, false
 		}
 		want = v
+		if hardware == "" {
+			hardware = v.hardware()
+		}
 		haveWant = true
 	}
 	bestIdx := -1
@@ -189,10 +214,24 @@ func matchProbedRelease(releases []Release, info ModuleInfo) (int, Image, bool) 
 			if err != nil {
 				continue
 			}
-			if haveWant && got.less(want) {
+			board := img.Hardware
+			if board == "" {
+				board = got.hardware()
+			}
+			if hardware != "" && board != hardware {
 				continue
 			}
-			if bestIdx < 0 || bestVer.less(got) {
+			legacyBoard := info.Legacy || info.Hardware == ""
+			if !legacyBoard && img.legacy() {
+				continue
+			}
+			if legacyBoard == img.legacy() && haveWant && got.less(want) {
+				continue
+			}
+			if bestIdx >= 0 && !bestImg.legacy() && img.legacy() {
+				continue
+			}
+			if bestIdx < 0 || bestImg.legacy() != img.legacy() || bestVer.less(got) {
 				bestIdx = i
 				bestImg = img
 				bestVer = got
@@ -247,7 +286,7 @@ func readManifest(r io.Reader) ([]Image, error) {
 		img := &doc.Modules[i]
 		parsed, ok := parseFirmwareName(img.File)
 		if !ok {
-			return nil, fmt.Errorf("manifest file %q is not module_vMAJOR_MINOR_PATCH.hex", img.File)
+			return nil, fmt.Errorf("manifest file %q has an invalid firmware name", img.File)
 		}
 		if img.Module == "" {
 			img.Module = parsed.Module
@@ -275,7 +314,7 @@ func readManifest(r io.Reader) ([]Image, error) {
 		if err != nil {
 			return nil, err
 		}
-		if got.String() != parsed.Version || got.hardware() != parsed.Hardware {
+		if got.String() != parsed.Version {
 			return nil, fmt.Errorf("manifest version for %s does not match its file name", img.File)
 		}
 		if img.Hardware != parsed.Hardware {

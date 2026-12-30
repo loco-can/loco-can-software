@@ -27,9 +27,10 @@
 #include "../../core/can/can_com.h"
 #include "../../can_protocol.h"
 
-#if defined(SENSOR_MODULE_VERSION)
+#if defined(SENSOR_HARDWARE_VERSION)
 	#define LOCO_MODULE_TYPE MODULE_TYPE
-	#define LOCO_MODULE_VERSION SENSOR_MODULE_VERSION
+	#define LOCO_HARDWARE_VERSION SENSOR_HARDWARE_VERSION
+	#define LOCO_SOFTWARE_VERSION SENSOR_SOFTWARE_VERSION
 	#define LOCO_MODULE_NAME "sensor"
 #endif
 

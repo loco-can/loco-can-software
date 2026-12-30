@@ -30,16 +30,16 @@ type firmwareSource interface {
 }
 
 type app struct {
-	source firmwareSource
-	repo   string
-	token  string
+	source   firmwareSource
+	repo     string
+	token    string
 	flash    func(ctx context.Context, port string, data []byte, bauds []int, log flashLogger) error
 	ports    func() ([]Port, error)
 	identify func(ctx context.Context, port string) (ModuleInfo, error)
 	job      *jobState
-	quit   func()
-	ctx    context.Context
-	page   *template.Template
+	quit     func()
+	ctx      context.Context
+	page     *template.Template
 }
 
 func newApp(ctx context.Context, source firmwareSource, repo, token string) (*app, error) {
@@ -51,15 +51,15 @@ func newApp(ctx context.Context, source firmwareSource, repo, token string) (*ap
 		token = newToken()
 	}
 	return &app{
-		source: source,
-		repo:   repo,
-		token:  token,
+		source:   source,
+		repo:     repo,
+		token:    token,
 		flash:    programHex,
 		ports:    listPorts,
 		identify: probeModule,
 		job:      &jobState{},
-		ctx:    ctx,
-		page:   page,
+		ctx:      ctx,
+		page:     page,
 	}, nil
 }
 
@@ -138,7 +138,7 @@ func (a *app) serveProbe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "module": info.Module, "version": info.Version, "type_id": info.TypeID, "can": info.CAN, "raw": info.Raw})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "module": info.Module, "hardware": info.Hardware, "legacy": info.Legacy, "version": info.Version, "type_id": info.TypeID, "can": info.CAN, "raw": info.Raw})
 }
 
 func (a *app) serveReleases(w http.ResponseWriter, r *http.Request) {
@@ -152,6 +152,8 @@ func (a *app) serveReleases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type imageRow struct {
+		Legacy   bool   `json:"legacy"`
+		Hardware string `json:"hardware"`
 		Module   string `json:"module"`
 		Version  string `json:"version"`
 		File     string `json:"file"`
@@ -181,6 +183,8 @@ func (a *app) serveReleases(w http.ResponseWriter, r *http.Request) {
 		for _, img := range rel.Images {
 			row.Images = append(row.Images, imageRow{
 				Module:   img.Module,
+				Hardware: img.Hardware,
+				Legacy:   img.legacy(),
 				Version:  img.Version,
 				File:     img.File,
 				SHA256:   img.SHA256,
@@ -331,7 +335,7 @@ func (a *app) writeRelease(ctx context.Context, ports []Port, img Image) error {
 	if err != nil {
 		return err
 	}
-	a.job.add(fmt.Sprintf("Release  %s %s  %s", img.Module, img.Version, img.File), 0, 0)
+	a.job.add(fmt.Sprintf("Release  %s HW %s FW %s  %s", img.Module, img.Hardware, img.Version, img.File), 0, 0)
 	return a.writePorts(ctx, ports, data)
 }
 
@@ -351,7 +355,7 @@ func releaseTagFromURL(raw string) string {
 
 func (a *app) writeLocal(ctx context.Context, ports []Port, data []byte, name string) error {
 	if img, ok := parseFirmwareName(name); ok {
-		a.job.add(fmt.Sprintf("Lokale Datei  %s %s  %s", img.Module, img.Version, img.File), 0, 0)
+		a.job.add(fmt.Sprintf("Lokale Datei  %s HW %s FW %s  %s", img.Module, img.Hardware, img.Version, img.File), 0, 0)
 	} else {
 		a.job.add("Lokale Datei  "+name, 0, 0)
 	}

@@ -107,12 +107,12 @@ SETUP
 
 
 /* ******************************************
- * The module version is set in the platformio.ini file
+ * PlatformIO selects the hardware revision
  */
 
 // #pragma message "module controller config.h"
 
-#if defined(CONTROLLER_MODULE_VERSION) && LOCO_VERSION_IS(CONTROLLER_MODULE_VERSION, 1, 0)
+#if defined(CONTROLLER_HARDWARE_VERSION) && LOCO_VERSION_IS(CONTROLLER_HARDWARE_VERSION, 1, 0)
 
 	// ======================================
 	// BASIC SETTINGS
@@ -170,7 +170,7 @@ SETUP
  * CONTROLLER ADAPTER with universal module V2.0
  * (has wrong ICP pinout)
  */
-#elif defined(CONTROLLER_MODULE_VERSION) && LOCO_VERSION_IS(CONTROLLER_MODULE_VERSION, 2, 0)
+#elif defined(CONTROLLER_HARDWARE_VERSION) && LOCO_VERSION_IS(CONTROLLER_HARDWARE_VERSION, 2, 0)
 
 	// ======================================
 	// BASIC SETTINGS
@@ -227,7 +227,7 @@ SETUP
 /*
  * CONTROLLER ADAPTER with universal module V2.1
  */
-#elif defined(CONTROLLER_MODULE_VERSION) && LOCO_VERSION_IS(CONTROLLER_MODULE_VERSION, 2, 1)
+#elif defined(CONTROLLER_HARDWARE_VERSION) && LOCO_VERSION_IS(CONTROLLER_HARDWARE_VERSION, 2, 1)
 
 	// ======================================
 	// BASIC SETTINGS
@@ -287,7 +287,7 @@ SETUP
  * ESP32S3 based version
  * not yet implemented, only for debugging use
  */
-#elif defined(CONTROLLER_MODULE_VERSION) && LOCO_VERSION_IS(CONTROLLER_MODULE_VERSION, 3, 0)
+#elif defined(CONTROLLER_HARDWARE_VERSION) && LOCO_VERSION_IS(CONTROLLER_HARDWARE_VERSION, 3, 0)
 
 	#define MODULE_ARCH_ESP32
 
@@ -308,8 +308,8 @@ SETUP
 
 	// CAN LED
 
-#elif defined(CONTROLLER_MODULE_VERSION)
-	#error "Set CONTROLLER_MODULE_VERSION in platformio.ini (V_1_0_0, V_2_0_0, V_2_1_0, or V_3_0_0)"
+#elif defined(CONTROLLER_HARDWARE_VERSION)
+	#error "Set custom_hardware_version to a supported board revision in platformio.ini"
 
 #endif
 
@@ -319,7 +319,7 @@ SETUP
 	#define CONTROLLER_HAS_DUAL_BRAKE 0
 #endif
 
-#if defined(CONTROLLER_MODULE_VERSION)
+#if defined(CONTROLLER_HARDWARE_VERSION)
 /*
  * INCLUDE CLASS
  */

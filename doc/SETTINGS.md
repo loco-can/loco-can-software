@@ -1,6 +1,6 @@
 # Module Settings
 
-Each module in the LOCO-CAN system can be accessed via special CAN messages to set internal parameters. The module software version is used to ensure, that the correct values are stored in the correct parameter storage.
+Each module in the LOCO-CAN system can be accessed via special CAN messages to set internal parameters. EEPROM compatibility depends on the hardware revision and storage schema.
 
 The paramters are addressed by an 8-bit address, where the value 0x00 and 0xFF are reserved for special use. Hence 254 different parameter bytes can be used.
 
@@ -64,31 +64,19 @@ The global reply contains the basic parameters of the module. The control module
 
 The registered plugins are stored with the UUID that automatically is sent with the CAN-identifier, so the parameter setup can be done on each module separately.
 
-The reply message contains:
+### CAN version fields
 
-* The maximal setting count in bytes
-* The module software version
-* The module name
+All indices are zero-based. Firmware components each use one byte. Hardware 2.1 has board code 21 (decimal), independent of the installed firmware.
 
-The global reply message consists of three bytes with metadata about the module message and up to 5 data bytes. When the data size is bigger than 5 bytes, messages follow each other. Byte 1 holds the overall count of the data bytes, while byte-2 contains a value counter for the parts of 5 bytes.
+| Frame | DLC | Payload in wire order |
+| --- | --- | --- |
+| Module heartbeat 0x510 | 6 | type, FW major, FW minor, FW patch, HW major, HW minor |
+| Setup acknowledgement 0x7F8 | 8 | operation, type, status, FW major, FW minor, FW patch, HW major, HW minor |
+| Module information 0x780 | 8 | highest parameter index, packet count shifted left four bits, zero, FW major, FW minor, FW patch, type, board code |
 
-* byte-0	holds the maximum of used setting values (0-254)
-* byte-1	the count of packages (bits 4-7) and the package counter (bits 0-3)
-* bytes-2/7	six name data bytes
+Name packets follow the information frame. Byte 0 carries the total packet count in the high nibble and the packet index in the low nibble. Bytes 1–7 carry the name fragment.
 
-The counter value 0 allways holds the version of the module software.
-
-	CAN-ID 	byte-0	byte-1	byte-2	byte-3	byte-4	byte-5	byte-6
-	 0x780	 max 	 0x0m	 0	major	minor	patch	type
-	 0x780	 0xnm 	 name 	  ...	module name (15 bytes)
-
-Version string
-
-	x.y.z
-
-For example 2.1.12 is major 2, minor 1, patch 12. The settings image
-still stores major*10+minor in byte 0 (2.1.12 and 2.1.0 are both 21),
-so a patch release keeps the saved parameters.
+The Programmer also accepts legacy frame lengths of 4, 6 and 7 respectively. Those boards used firmware major and minor as the hardware revision. Receivers that require an exact legacy length need updating.
 
 #### Value Reply
 
@@ -115,4 +103,4 @@ The message contains the UUID of the target module and one byte with a package c
 	 0x7ii	UUID-M	UUID-L	 data 				set value[ii]
 	 											up to 6 bytes can be added
 
-The counter value 0 allways holds the version of the module software. If the version of the package does not match the module version, the data is ignored.
+Parameter index 0 stores the hardware code. Setup ID 0x700 is reserved for name writes.

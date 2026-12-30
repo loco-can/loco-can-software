@@ -247,7 +247,7 @@
     rel.images.forEach(function (img) {
       var opt = document.createElement("option");
       opt.value = img.file;
-      opt.textContent = img.module + "  " + img.version + "  " + img.file;
+      opt.textContent = img.module + "  HW " + img.hardware + "  FW " + img.version + "  " + img.file;
       if (img.protocol && img.protocol !== "arduino") {
         opt.disabled = true;
         opt.textContent += "  (nicht über FTDI)";
@@ -275,15 +275,17 @@
     var best = null;
     releases.forEach(function (rel, i) {
       (rel.images || []).forEach(function (img) {
-        if (img.module !== info.module) return;
+        if (img.module !== info.module || !info.hardware || img.hardware !== info.hardware) return;
         if (img.protocol && img.protocol !== "arduino") return;
-        if (info.version && cmpVer(img.version, info.version) < 0) return;
-        if (!best || cmpVer(img.version, best.img.version) > 0) {
+        if (!info.legacy && img.legacy) return;
+        if (info.legacy === img.legacy && info.version && cmpVer(img.version, info.version) < 0) return;
+        if (best && !best.img.legacy && img.legacy) return;
+        if (!best || best.img.legacy !== img.legacy || cmpVer(img.version, best.img.version) > 0) {
           best = { i: i, rel: rel, img: img };
         }
       });
     });
-    if (!best) return null;
+    if (!best) { imageEl.selectedIndex = -1; showMeta(); return null; }
     releaseEl.value = String(best.i);
     fillImages();
     imageEl.value = best.img.file;
@@ -299,13 +301,16 @@
     }
     lastProbe = info;
     var text = "erkannt: " + info.module;
-    if (info.version) text += "  " + info.version;
+    if (info.hardware) text += "  HW " + info.hardware;
+    if (info.version) text += "  FW " + info.version;
     if (info.can === true) text += "  ·  CAN da";
     if (info.can === false) text += "  ·  CAN still";
     var match = selectMatchingRelease(info);
     if (match) {
-      text += "  ·  gewählt: " + match.img.module + "  " + match.img.version;
-      if (info.version && cmpVer(match.img.version, info.version) > 0) {
+      text += "  ·  gewählt: " + match.img.module + "  FW " + match.img.version;
+      if (info.legacy && !match.img.legacy) {
+        text += "  (neues Versionsschema)";
+      } else if (info.version && cmpVer(match.img.version, info.version) > 0) {
         text += "  (neuer)";
       }
       text += "  ·  Auswahl kann geändert werden";

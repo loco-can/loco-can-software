@@ -125,3 +125,54 @@ func mustImage(name string) Image {
 	}
 	return img
 }
+
+func TestIndependentVersions(t *testing.T) {
+	info, ok := parseIdentifyLine("LOCO type=vehicle ver=3.4.2 id=0x20 can=1 hw=2.1")
+	if !ok || info.Hardware != "2.1" || info.Version != "3.4.2" {
+		t.Fatalf("probe %+v", info)
+	}
+	images := []Image{
+		mustImage("vehicle_hw2_2_v9_0_0.hex"),
+		mustImage("vehicle_hw2_1_v3_4_99.hex"),
+		mustImage("vehicle_hw2_1_v4_0_0.hex"),
+		mustImage("vehicle_v2_1_12.hex"),
+	}
+	got, err := Select(images, "vehicle", "2.1")
+	if err != nil || got.File != images[2].File {
+		t.Fatalf("select %+v %v", got, err)
+	}
+	if got, ok := matchProbedImage(images, info); !ok || got.File != images[2].File {
+		t.Fatalf("probe match %+v", got)
+	}
+	if _, ok := matchProbedImage([]Image{images[0], images[3]}, info); ok {
+		t.Fatal("wrong hardware or older software selected")
+	}
+	for _, board := range []string{"2.1", "2.2"} {
+		doc := `{"modules":[{"file":"vehicle_hw2_1_v3_4_2.hex","hardware":"` + board + `","version":"3.4.2"}]}`
+		if _, err := readManifest(strings.NewReader(doc)); (err == nil) != (board == "2.1") {
+			t.Fatalf("manifest hardware %s: %v", board, err)
+		}
+	}
+	legacy, ok := parseIdentifyLine("LOCO type=vehicle ver=2.1.12 id=0x20 can=0")
+	if !ok || legacy.Hardware != "2.1" {
+		t.Fatalf("legacy %+v", legacy)
+	}
+}
+
+func TestVersionMigration(t *testing.T) {
+	old := mustImage("switch_v2_1_12.hex")
+	current := mustImage("switch_hw2_1_v0_9_0.hex")
+	board, _ := parseIdentifyLine("LOCO type=switch ver=2.1.12 id=0x30 can=1")
+	for _, images := range [][]Image{{old, current}, {current, old}} {
+		if got, ok := matchProbedImage(images, board); !ok || got.File != current.File {
+			t.Fatalf("migration %+v", got)
+		}
+		if got, err := Select(images, "switch", "2.1"); err != nil || got.File != current.File {
+			t.Fatalf("mixed release %+v %v", got, err)
+		}
+	}
+	board, _ = parseIdentifyLine("LOCO type=switch ver=0.9.0 id=0x30 can=1 hw=2.1")
+	if _, ok := matchProbedImage([]Image{old, mustImage("switch_hw2_1_v0_8_9.hex")}, board); ok {
+		t.Fatal("automatic downgrade after migration")
+	}
+}

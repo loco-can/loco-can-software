@@ -16,10 +16,10 @@
 
 
 /* ******************************************
- * The module version is set in the config.h file
+ * PlatformIO selects the hardware revision
  */
 
-#if MODULE_VERSION == V_2_x
+#if LOCO_VERSION_MAJOR(EXAMPLE_HARDWARE_VERSION) == 2
 
 	// ======================================
 	// BASIC SETTINGS
@@ -50,7 +50,7 @@
  * ESP32S3 based version
  * not yet implemented, only for debugging use
  */
-#elif MODULE_VERSION == V_3_x
+#elif LOCO_VERSION_MAJOR(EXAMPLE_HARDWARE_VERSION) == 3
 
 	#define MODULE_PLATFORM_ESP32
 	#define PLATFORM_ANALOG_RESOLUTION 2048

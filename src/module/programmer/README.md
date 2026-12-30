@@ -8,6 +8,12 @@ Join **LOCO-CAN-PRG** (password `lococanprg`) and open [http://192.168.4.1](http
 
 The programmer has two modes, to analyse the CAN bus and to setup modules.
 
+## Version reporting
+
+Open [Module versions](http://192.168.4.1/versions) on the Programmer access point. The firmware serves this page independently of the LittleFS UI. It lists the Programmer and modules detected since startup.
+
+In setup mode the OLED header shows the selected module’s hardware (H) and firmware (F). The Programmer accepts both [extended and legacy frames](../../../doc/SETTINGS.md#can-version-fields). The status endpoint returns the Programmer’s own `hardware` and `software` strings and a `modules` array with UUID, type and both versions for each detected module.
+
 ## CAN analysis mode
 
 The programmer starts in the analysis mode. It scans the bus and shows the messages that are received. Messages with the same ID and UUID are summoned and only shown once. The type of the received message (its message ID) is translated to plain text. The transported values are formatted with a plain text label-value pair depending on the message type. Integer values, like speed or throttle, are shown as integer numbers, boolen values in a flag byte as switches.

@@ -29,7 +29,7 @@
 #define BUTTON_LONG_PUSH_TIME 1000
 
 
-/* PlatformIO environments set MODULE and the module version. */
+/* PlatformIO environments set MODULE and independent hardware and software versions. */
 
 
 /* ========================================================================
@@ -155,7 +155,7 @@ Versions:
 #include "can_protocol.h"
 
 // major.minor.patch, for example V_2_1_12 is firmware 2.1.12.
-// A new patch keeps the hardware block of the same major.minor.
+// Board selection uses the independent hardware version.
 #define V_1_0_0 LOCO_VERSION(1, 0, 0)
 #define V_2_0_0 LOCO_VERSION(2, 0, 0)
 #define V_2_1_0 LOCO_VERSION(2, 1, 0)
@@ -173,22 +173,22 @@ Versions:
 	#error "Select a PlatformIO firmware environment"
 #endif
 
-#if defined(SWITCH_MODULE_VERSION)
+#if defined(SWITCH_HARDWARE_VERSION)
 	#include "module/switch/config.h"
-#elif defined(VEHICLE_MODULE_VERSION)
+#elif defined(VEHICLE_HARDWARE_VERSION)
 	#include "module/vehicle/config.h"
-#elif defined(CONTROLLER_MODULE_VERSION)
+#elif defined(CONTROLLER_HARDWARE_VERSION)
 	#include "module/controller/config.h"
-#elif defined(SERVO_MODULE_VERSION)
+#elif defined(SERVO_HARDWARE_VERSION)
 	#include "module/servo/config.h"
-#elif defined(SENSOR_MODULE_VERSION)
+#elif defined(SENSOR_HARDWARE_VERSION)
 	#include "module/sensor/config.h"
-#elif defined(PROGRAMMER_MODULE_VERSION)
+#elif defined(PROGRAMMER_HARDWARE_VERSION)
 	#include "module/programmer/config.h"
-#elif defined(WIFI_MODULE_VERSION)
+#elif defined(WIFI_HARDWARE_VERSION)
 	#include "module/wifi/config.h"
 #else
-	#error "Set the module version in platformio.ini"
+	#error "Set custom_hardware_version and custom_software_version in platformio.ini"
 #endif
 
 /* ====================================================================== */

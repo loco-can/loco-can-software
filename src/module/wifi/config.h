@@ -19,7 +19,7 @@
 #define MODULE_TYPE TYPE_WIFI
 
 
-#if defined(WIFI_MODULE_VERSION) && LOCO_VERSION_IS(WIFI_MODULE_VERSION, 2, 0)
+#if defined(WIFI_HARDWARE_VERSION) && LOCO_VERSION_IS(WIFI_HARDWARE_VERSION, 2, 0)
 
 	// ======================================
 	// ESP32-WROOM-32
@@ -42,7 +42,7 @@
 	#define WIFI_NOW_QUEUE 16
 	#define WIFI_RECENT_MAX 24
 
-#elif defined(WIFI_MODULE_VERSION) && LOCO_VERSION_IS(WIFI_MODULE_VERSION, 3, 0)
+#elif defined(WIFI_HARDWARE_VERSION) && LOCO_VERSION_IS(WIFI_HARDWARE_VERSION, 3, 0)
 
 	// ======================================
 	// BASIC SETTINGS
@@ -69,11 +69,11 @@
 	#define WIFI_NOW_QUEUE 16
 	#define WIFI_RECENT_MAX 24
 
-#elif defined(WIFI_MODULE_VERSION)
-	#error "Set WIFI_MODULE_VERSION in platformio.ini (V_2_0_0 or V_3_0_0)"
+#elif defined(WIFI_HARDWARE_VERSION)
+	#error "Set custom_hardware_version to a supported board revision in platformio.ini"
 #endif
 
-#if defined(WIFI_MODULE_VERSION)
+#if defined(WIFI_HARDWARE_VERSION)
 #include "main.h"
 #endif
 

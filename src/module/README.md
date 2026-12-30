@@ -8,8 +8,7 @@ The module hardware platform must be defined as MODULE_ARCH_AVR or MODULE_ARCH_E
 The WIFI module (ESP32) adds an ESP-NOW link so two boards can copy CAN
 frames between isolated bus segments when no physical cable is connected.
 
-With the MODULE_VERSION different hardware versions can be distinguished in the
-parameter section.
+Use `LOCO_HARDWARE_VERSION` for board-specific behavior and `LOCO_SOFTWARE_VERSION` for firmware identification. See the [build configuration](../../README.md#hardware-and-software-versions).
 
 ## Parameters
 

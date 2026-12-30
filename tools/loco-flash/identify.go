@@ -12,15 +12,17 @@ import (
 
 // ModuleInfo is the type and firmware version running on a connected board.
 type ModuleInfo struct {
-	Module  string `json:"module"`
-	Version string `json:"version,omitempty"`
-	TypeID  byte   `json:"type_id,omitempty"`
-	CAN     *bool  `json:"can,omitempty"`
-	Raw     string `json:"raw,omitempty"`
+	Legacy   bool   `json:"legacy"`
+	Hardware string `json:"hardware,omitempty"`
+	Module   string `json:"module"`
+	Version  string `json:"version,omitempty"`
+	TypeID   byte   `json:"type_id,omitempty"`
+	CAN      *bool  `json:"can,omitempty"`
+	Raw      string `json:"raw,omitempty"`
 }
 
 var (
-	locoIdentifyLine = regexp.MustCompile(`(?i)LOCO\s+type=([a-z][a-z0-9]*)(?:\s+ver=([0-9]+\.[0-9]+(?:\.[0-9]+)?))?(?:\s+id=0x([0-9a-f]+))?(?:\s+can=([01]))?`)
+	locoIdentifyLine = regexp.MustCompile(`(?i)LOCO\s+type=([a-z][a-z0-9]*)(?:\s+ver=([0-9]+\.[0-9]+(?:\.[0-9]+)?))?(?:\s+id=0x([0-9a-f]+))?(?:\s+can=([01]))?(?:\s+hw=([0-9]+\.[0-9]+))?`)
 	legacyModuleLine = regexp.MustCompile(`(?i)MODULE:\s*(?:.*[/\\])?module[/\\]([a-z][a-z0-9]*)[/\\]`)
 )
 
@@ -47,9 +49,16 @@ func parseIdentifyLine(line string) (ModuleInfo, bool) {
 	line = strings.TrimSpace(line)
 	if m := locoIdentifyLine.FindStringSubmatch(line); m != nil {
 		info := ModuleInfo{
-			Module:  strings.ToLower(m[1]),
-			Version: m[2],
-			Raw:     line,
+			Module:   strings.ToLower(m[1]),
+			Version:  m[2],
+			Hardware: m[5],
+			Legacy:   m[5] == "",
+			Raw:      line,
+		}
+		if info.Hardware == "" {
+			if version, err := parseVersion(info.Version); err == nil {
+				info.Hardware = version.hardware()
+			}
 		}
 		if m[3] != "" {
 			n, err := strconv.ParseUint(m[3], 16, 8)
@@ -164,8 +173,11 @@ func readIdentify(ctx context.Context, w wire, wait time.Duration) (ModuleInfo, 
 		n, err := w.Read(tmp)
 		if n > 0 {
 			buf.Write(tmp[:n])
-			if info, ok := parseIdentifyText(buf.String()); ok {
-				return info, true
+			// Wait for the complete identity line, including the trailing hardware field.
+			if end := bytes.LastIndexByte(buf.Bytes(), '\n'); end >= 0 {
+				if info, ok := parseIdentifyText(buf.String()[:end]); ok && info.Version != "" {
+					return info, true
+				}
 			}
 		}
 		if err != nil && !isTimeout(err) {

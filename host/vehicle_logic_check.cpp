@@ -271,12 +271,13 @@ int vehicle_logic_check(void) {
 	request.uuid = 1;
 	request.size = 1;
 	request.data[0] = 0xFF;
-	VEHICLE_SETTINGS_RESULT info = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), VEHICLE_TYPE_ID);
+	VEHICLE_SETTINGS_RESULT info = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), VEHICLE_TYPE_ID);
 	expect_u8("info packets", info.reply_count, 2);
 	expect_u8("info max", info.reply[0].data[0], (uint8_t)(VEHICLE_PARAM_BYTES - 1));
-	expect_u8("info major", info.reply[0].data[3], 2);
-	expect_u8("info minor", info.reply[0].data[4], 1);
-	expect_u8("info patch", info.reply[0].data[5], 0);
+	expect_u8("info hardware", info.reply[0].data[7], 21);
+	expect_u8("info major", info.reply[0].data[3], 3);
+	expect_u8("info minor", info.reply[0].data[4], 4);
+	expect_u8("info patch", info.reply[0].data[5], 2);
 	expect_u8("info type", info.reply[0].data[6], VEHICLE_TYPE_ID);
 
 	request.id = (uint32_t)(CAN_ID_SETUP | VEHICLE_PARAM_PLUGIN);
@@ -286,7 +287,7 @@ int vehicle_logic_check(void) {
 	request.data[2] = VEHICLE_PLUGIN_CURTIS;
 	request.data[3] = 9;
 	request.data[4] = 5;
-	VEHICLE_SETTINGS_RESULT written = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), VEHICLE_TYPE_ID);
+	VEHICLE_SETTINGS_RESULT written = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), VEHICLE_TYPE_ID);
 	expect_true("settings stored", written.changed);
 	expect_u8("plugin curtis", vehicle_settings_plugin(settings), VEHICLE_PLUGIN_CURTIS);
 	expect_u8("battery count clamped", vehicle_settings_battery_count(settings), VEHICLE_BATT_MAX);
@@ -295,7 +296,7 @@ int vehicle_logic_check(void) {
 	request.data[0] = 0x00;
 	request.data[1] = 0x01;
 	request.data[2] = VEHICLE_PLUGIN_4QD;
-	VEHICLE_SETTINGS_RESULT foreign = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), VEHICLE_TYPE_ID);
+	VEHICLE_SETTINGS_RESULT foreign = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), VEHICLE_TYPE_ID);
 	expect_true("foreign uuid ignored", !foreign.changed);
 	expect_u8("plugin unchanged", vehicle_settings_plugin(settings), VEHICLE_PLUGIN_CURTIS);
 
@@ -303,7 +304,7 @@ int vehicle_logic_check(void) {
 	request.data[1] = 0x34;
 	request.data[2] = 9;
 	request.size = 3;
-	written = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), VEHICLE_TYPE_ID);
+	written = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), VEHICLE_TYPE_ID);
 	expect_true("invalid plugin write accepted as no change of id", written.changed);
 	expect_u8("invalid plugin kept", settings.bytes[VEHICLE_PARAM_PLUGIN], VEHICLE_PLUGIN_CURTIS);
 
@@ -311,7 +312,7 @@ int vehicle_logic_check(void) {
 	request.size = 4;
 	request.data[2] = 0;
 	request.data[3] = 'L';
-	VEHICLE_SETTINGS_RESULT named = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), VEHICLE_TYPE_ID);
+	VEHICLE_SETTINGS_RESULT named = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), VEHICLE_TYPE_ID);
 	expect_true("name stored", named.changed && settings.name[0] == 'L' && settings.name[1] == 0);
 	expect_u8("version stays", settings.bytes[VEHICLE_PARAM_VERSION], 21);
 
@@ -321,7 +322,7 @@ int vehicle_logic_check(void) {
 	request.data[1] = 0x34;
 	request.data[2] = VEHICLE_PARAM_PWM_MODE;
 	request.data[3] = 1;
-	VEHICLE_SETTINGS_RESULT value = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), VEHICLE_TYPE_ID);
+	VEHICLE_SETTINGS_RESULT value = vehicle_settings_on_can(settings, request, 0x1234, LOCO_VERSION(2, 1, 0), LOCO_VERSION(3, 4, 2), VEHICLE_TYPE_ID);
 	expect_u8("pwm readback", value.reply[0].data[0], VEHICLE_PWM_DRIVE);
 	expect_u8("pwm readback id", (uint8_t)(value.reply[0].id & 0x7F), VEHICLE_PARAM_PWM_MODE);
 

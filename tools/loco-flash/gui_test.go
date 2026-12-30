@@ -49,7 +49,7 @@ func TestWorkshopWindow(t *testing.T) {
 			t.Fatalf("port %s", port)
 		}
 		on := true
-		return ModuleInfo{Module: "controller", Version: "2.1.0", TypeID: 0x10, CAN: &on, Raw: "LOCO type=controller ver=2.1.0 id=0x10 can=1"}, nil
+		return ModuleInfo{Module: "controller", Hardware: "2.1", Version: "0.9.0", TypeID: 0x10, CAN: &on, Raw: "LOCO type=controller ver=0.9.0 id=0x10 can=1 hw=2.1"}, nil
 	}
 	srv := httptest.NewServer(application.handler())
 	defer srv.Close()
@@ -96,12 +96,13 @@ func TestWorkshopWindow(t *testing.T) {
 	}
 
 	var probed struct {
-		OK      bool   `json:"ok"`
-		Module  string `json:"module"`
-		Version string `json:"version"`
+		OK       bool   `json:"ok"`
+		Module   string `json:"module"`
+		Hardware string `json:"hardware"`
+		Version  string `json:"version"`
 	}
 	getJSON(t, srv.URL+"/api/probe?port=/dev/ttyUSB0", "test-token", &probed)
-	if !probed.OK || probed.Module != "controller" || probed.Version != "2.1.0" {
+	if !probed.OK || probed.Module != "controller" || probed.Hardware != "2.1" || probed.Version != "0.9.0" {
 		t.Fatalf("probe %+v", probed)
 	}
 

@@ -174,7 +174,7 @@ func (c *Client) images(ctx context.Context, rel apiRelease) ([]Image, error) {
 	return list, nil
 }
 
-// Choose returns the newest release that contains a match, then the highest patch in that release.
+// Choose returns the newest release that contains a match, then the highest firmware version in that release.
 func Choose(releases []Release, module, hardware string) (Release, Image, error) {
 	if len(releases) == 0 {
 		return Release{}, Image{}, fmt.Errorf("no releases")

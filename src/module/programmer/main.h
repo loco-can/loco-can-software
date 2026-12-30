@@ -37,9 +37,10 @@
 	class ProgrammerCatchAll;
 #endif
 
-#if defined(PROGRAMMER_MODULE_VERSION)
+#if defined(PROGRAMMER_HARDWARE_VERSION)
 	#define LOCO_MODULE_TYPE MODULE_TYPE
-	#define LOCO_MODULE_VERSION PROGRAMMER_MODULE_VERSION
+	#define LOCO_HARDWARE_VERSION PROGRAMMER_HARDWARE_VERSION
+	#define LOCO_SOFTWARE_VERSION PROGRAMMER_SOFTWARE_VERSION
 	#define LOCO_MODULE_NAME "programmer"
 #endif
 
@@ -58,12 +59,11 @@ struct PROGRAMMER_GROUP {
 	bool used;
 };
 
+#include "versions.h"
+
 struct PROGRAMMER_NODE {
 	uint16_t uuid;
-	uint8_t type;
-	uint8_t version_maj;
-	uint8_t version_min;
-	uint8_t version_patch;
+	ModuleVersions versions;
 	char name[16];
 	uint8_t max_settings;
 	bool used;

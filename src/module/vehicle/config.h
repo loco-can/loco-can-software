@@ -22,12 +22,12 @@
 
 
 /* ******************************************
- * The module version is set in the platformio.ini file.
+ * PlatformIO selects the hardware revision.
  * Skip the pin map when another module is selected so those
  * boards keep their own CAN_STATUS_LED and filter sizes.
  */
 
-#if defined(VEHICLE_MODULE_VERSION) && LOCO_VERSION_IS(VEHICLE_MODULE_VERSION, 2, 0)
+#if defined(VEHICLE_HARDWARE_VERSION) && LOCO_VERSION_IS(VEHICLE_HARDWARE_VERSION, 2, 0)
 
 	// ======================================
 	// BASIC SETTINGS
@@ -58,7 +58,7 @@
 	#define DRIVE_MOTOR_VOLTAGE_PLUS A0
 	#define DRIVE_MOTOR_VOLTAGE_MINUS A1
 
-#elif defined(VEHICLE_MODULE_VERSION) && LOCO_VERSION_IS(VEHICLE_MODULE_VERSION, 2, 1)
+#elif defined(VEHICLE_HARDWARE_VERSION) && LOCO_VERSION_IS(VEHICLE_HARDWARE_VERSION, 2, 1)
 
 	// ======================================
 	// BASIC SETTINGS
@@ -89,7 +89,7 @@
 	#define DRIVE_MOTOR_VOLTAGE_PLUS A0
 	#define DRIVE_MOTOR_VOLTAGE_MINUS A1
 
-#elif defined(VEHICLE_MODULE_VERSION) && LOCO_VERSION_IS(VEHICLE_MODULE_VERSION, 2, 2)
+#elif defined(VEHICLE_HARDWARE_VERSION) && LOCO_VERSION_IS(VEHICLE_HARDWARE_VERSION, 2, 2)
 
 	// ======================================
 	// BASIC SETTINGS
@@ -129,17 +129,17 @@
 	#define DRIVE_MOTOR_VOLTAGE_MINUS A1 // pin 24
 	#define DRIVE_BATTERY_VOLTAGE A2 // pin 25
 
-#elif defined(VEHICLE_MODULE_VERSION)
+#elif defined(VEHICLE_HARDWARE_VERSION)
 	#error "No valid board version selected"
 #endif
 
-#if defined(VEHICLE_MODULE_VERSION)
+#if defined(VEHICLE_HARDWARE_VERSION)
 /*
  * Battery voltage inputs. The EEPROM battery count selects how many of
  * these are measured and published, up to VEHICLE_BATT_MAX.
  * V2.2 has one dedicated battery ADC; extra slots reuse that pin.
  */
-#if LOCO_VERSION_IS(VEHICLE_MODULE_VERSION, 2, 2)
+#if LOCO_VERSION_IS(VEHICLE_HARDWARE_VERSION, 2, 2)
 	#define VEHICLE_BATT_0 DRIVE_BATTERY_VOLTAGE
 	#define VEHICLE_BATT_1 DRIVE_BATTERY_VOLTAGE
 	#define VEHICLE_BATT_2 DRIVE_BATTERY_VOLTAGE
